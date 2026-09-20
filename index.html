@@ -4407,10 +4407,11 @@
                 // Determine price based on customer role (default to retail if not wholesale)
                 // Need to fetch customer role from users collection or assume based on previous items if needed
                 // For safety, we check if the customer has "wholesale" role in our users list
-                let price = product.retailPrice;
-                const customerUser = this.state.users ? this.state.users.find(u => u.email === this.state.editingOrder.customer.email) : null;
+                let price = product.priceStaff;
+                const custEmail = this.state.editingOrder.customer ? this.state.editingOrder.customer.email : null;
+                const customerUser = this.state.usersList && custEmail ? this.state.usersList.find(u => u.email === custEmail) : null;
                 if (customerUser && customerUser.role === 'wholesale') {
-                    price = product.wholesalePrice;
+                    price = product.priceWholesale;
                 }
 
                 // Check if already in order
