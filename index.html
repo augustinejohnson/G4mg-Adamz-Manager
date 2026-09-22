@@ -4401,8 +4401,8 @@
                 
                 if(!prodId) return alert("Please select a product first.");
                 
-                const product = this.state.products.find(p => p.id === prodId);
-                if(!product) return;
+                const product = this.state.products.find(p => p.id == prodId);
+                if(!product) return alert("Error: Product not found. Please refresh the page.");
 
                 // Determine price based on customer role (default to retail if not wholesale)
                 // Need to fetch customer role from users collection or assume based on previous items if needed
