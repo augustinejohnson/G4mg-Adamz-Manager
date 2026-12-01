@@ -1454,6 +1454,11 @@
                         <i class="fas fa-eye-slash mr-1"></i> Hidden Audit (<span id="hidden-invoices-count">0</span>)
                     </button>
 
+                    <button id="btn-empty-trash" onclick="app.emptyTrash()"
+                        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2 hidden">
+                        <i class="fas fa-fire-alt mr-1"></i> Empty Trash
+                    </button>
+
                     <button id="btn-toggle-trash" onclick="app.toggleTrash()"
                         class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2 hidden">
                         <i class="fas fa-trash-restore mr-1"></i> View Trash
@@ -1486,65 +1491,126 @@
             <div id="orders-mobile-list" class="md:hidden space-y-4"></div>
         </section>
 
-        <!-- NEW: Signed Invoices Folder Page (Admin Archive) -->
+        <!-- NEW: Signed Invoices Folder Page (Month -> Client Subfolders) -->
         <section id="signed-folder-section" class="hide max-w-7xl mx-auto">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                 <div>
                     <h2 class="text-2xl md:text-3xl font-bold text-gray-800 flex items-center gap-2">
                         <i class="fas fa-folder-open text-amber-500"></i> Signed Invoices Folder
                     </h2>
-                    <p class="text-xs md:text-sm text-gray-500">Upload scanned/signed invoices from your computer or phone, or save directly from any invoice page — organized by Month folder.</p>
+                    <p class="text-xs md:text-sm text-gray-500">Create client folders inside any month, upload files from your computer/phone, or save invoices directly into a chosen folder.</p>
                 </div>
             </div>
 
-            <!-- Upload Card -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-6">
-                <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-                    <i class="fas fa-cloud-upload-alt text-primary-800"></i> Upload Signed Invoice to Folder
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Month Folder *</label>
-                        <input type="month" id="sf-month" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Customer / Account *</label>
-                        <input type="text" id="sf-customer" placeholder="e.g. Hmedix Wholesale" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Order # (Optional)</label>
-                        <input type="text" id="sf-order-id" placeholder="e.g. 546" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Notes (Optional)</label>
-                        <input type="text" id="sf-notes" placeholder="e.g. Signed &amp; verified" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
+            <!-- Create Client Subfolder + Upload Card -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Create Client Folder inside Month -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                    <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-folder-plus text-amber-500"></i> Create Client Folder
+                    </h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Inside Month Folder *</label>
+                            <input type="month" id="sf-new-folder-month" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Client Folder Name *</label>
+                            <input type="text" id="sf-new-folder-name" placeholder="e.g. Hmedix Wholesale" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <button onclick="app.createClientSubfolder()"
+                            class="w-full bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition">
+                            <i class="fas fa-plus-circle"></i> Create Client Folder
+                        </button>
                     </div>
                 </div>
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                    <input type="file" id="sf-file-input" accept="image/*,.pdf"
-                        class="flex-grow border-2 border-dashed border-gray-300 rounded-xl p-2.5 text-xs bg-slate-50 cursor-pointer">
-                    <button onclick="app.uploadSignedInvoiceFile()"
-                        class="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition shrink-0">
-                        <i class="fas fa-upload"></i> Upload to Folder
-                    </button>
+
+                <!-- Upload Signed File into Selected Month / Client Folder -->
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
+                    <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-cloud-upload-alt text-primary-800"></i> Upload Signed Invoice File
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Month Folder *</label>
+                            <input type="month" id="sf-month" onchange="app.refreshSignedFolderDropdowns()" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Client Folder *</label>
+                            <select id="sf-client-folder" onchange="app.onSfClientSelectChange()" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
+                                <option value="General">General</option>
+                            </select>
+                            <input type="text" id="sf-client-folder-new" placeholder="New client folder name..." class="hidden mt-1.5 w-full border rounded-lg p-1.5 text-xs bg-amber-50 outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Order # (Optional)</label>
+                            <input type="text" id="sf-order-id" placeholder="e.g. 546" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Notes (Optional)</label>
+                            <input type="text" id="sf-notes" placeholder="e.g. Signed &amp; verified" class="w-full border rounded-lg p-2 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800">
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <input type="file" id="sf-file-input" accept="image/*,.pdf"
+                            class="flex-grow border-2 border-dashed border-gray-300 rounded-xl p-2.5 text-xs bg-slate-50 cursor-pointer">
+                        <button onclick="app.uploadSignedInvoiceFile()"
+                            class="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition shrink-0">
+                            <i class="fas fa-upload"></i> Upload to Folder
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-2">Supports images (JPG, PNG, WebP — auto-compressed) and PDFs up to 700 KB.</p>
                 </div>
-                <p class="text-[11px] text-gray-400 mt-2">Supports images (JPG, PNG, WebP — auto-compressed for fast cloud backup) and PDFs up to 700 KB.</p>
             </div>
 
-            <!-- Folder Browser & Filter -->
+            <!-- Nested Folder Browser: Month -> Client Folders -> Files -->
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-3 border-b">
-                    <div id="sf-folder-pills" class="flex flex-wrap gap-2">
-                        <!-- Month Folder Pills -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3 pb-3 border-b">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase text-gray-400 mb-1.5">Step 1: Select Month Folder</p>
+                        <div id="sf-folder-pills" class="flex flex-wrap gap-2"></div>
                     </div>
-                    <input type="text" id="sf-search" oninput="app.renderSignedFolder()" placeholder="Search folder..."
-                        class="border rounded-lg px-3 py-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-primary-800 w-full sm:w-56">
+                    <input type="text" id="sf-search" oninput="app.renderSignedFolder()" placeholder="Search client, order #, notes..."
+                        class="border rounded-lg px-3 py-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-primary-800 w-full sm:w-60">
+                </div>
+                <div class="mb-4 pb-3 border-b">
+                    <p class="text-[11px] font-bold uppercase text-gray-400 mb-1.5">Step 2: Client Folders Inside Selected Month</p>
+                    <div id="sf-client-pills" class="flex flex-wrap gap-2"></div>
                 </div>
                 <div id="sf-folder-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <!-- Archive cards rendered here -->
                 </div>
             </div>
         </section>
+
+        <!-- Modal for Choosing Folder When Saving Directly from Invoice Page -->
+        <div id="save-folder-modal" class="fixed inset-0 bg-black/60 hidden flex justify-center items-center z-[70] p-4">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b">
+                    <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-folder-plus text-amber-500 mr-2"></i>Save Invoice to Folder</h3>
+                    <button onclick="document.getElementById('save-folder-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-700"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Month Folder *</label>
+                        <input type="month" id="stf-month" onchange="app.refreshSaveToFolderDropdown()" class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Client Folder *</label>
+                        <select id="stf-client-select" onchange="app.onStfClientSelectChange()" class="w-full border rounded-lg p-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-primary-800"></select>
+                        <input type="text" id="stf-client-new" placeholder="Type new client folder name..." class="hidden mt-2 w-full border rounded-lg p-2 text-sm bg-amber-50 outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Notes (Optional)</label>
+                        <input type="text" id="stf-notes" placeholder="e.g. Signed &amp; locked" class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-800">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 mt-6 pt-3 border-t">
+                    <button onclick="document.getElementById('save-folder-modal').classList.add('hidden')" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-sm font-bold text-gray-700">Cancel</button>
+                    <button onclick="app.confirmSaveInvoiceToFolder()" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-bold shadow">Save to Folder</button>
+                </div>
+            </div>
+        </div>
 
         <!-- Modal for Viewing Archived Signed Invoice -->
         <div id="sf-viewer-modal" class="fixed inset-0 bg-black/70 hidden flex justify-center items-center z-[70] p-4">
@@ -2094,7 +2160,10 @@
                 showTrash: false, // Toggle for deleted orders view
                 showHiddenInvoices: false, // Toggle for admin-hidden locked invoices
                 signedInvoices: [],
+                signedFolders: [],
                 selectedFolderMonth: 'all',
+                selectedFolderClient: 'all',
+                pendingArchiveDocId: null,
                 analyticsHub: {
                     year: new Date().getFullYear(),
                     month: new Date().getMonth() + 1, // 1-12 or 'all'
@@ -2216,6 +2285,7 @@
                         if (this._ordersUnsub) { this._ordersUnsub(); this._ordersUnsub = null; }
                         if (this._ordersUnsub2) { this._ordersUnsub2(); this._ordersUnsub2 = null; }
                         if (this._signedFolderUnsub) { this._signedFolderUnsub(); this._signedFolderUnsub = null; }
+                        if (this._signedFoldersUnsub) { this._signedFoldersUnsub(); this._signedFoldersUnsub = null; }
                         this.state.currentUser = null;
                         this.state.orders = [];
                         this.state.signedInvoices = [];
@@ -2315,6 +2385,8 @@
 
             subscribeSignedInvoices: function () {
                 if (this._signedFolderUnsub) { this._signedFolderUnsub(); this._signedFolderUnsub = null; }
+                if (this._signedFoldersUnsub) { this._signedFoldersUnsub(); this._signedFoldersUnsub = null; }
+
                 this._signedFolderUnsub = db.collection('signedInvoices').onSnapshot(snapshot => {
                     const list = [];
                     snapshot.forEach(doc => list.push({ ...doc.data(), docId: doc.id }));
@@ -2323,6 +2395,14 @@
                     const active = document.querySelector('main > section:not(.hide)');
                     if (active && active.id === 'signed-folder-section') this.renderSignedFolder();
                 }, err => console.error("[SignedInvoices Error]", err));
+
+                this._signedFoldersUnsub = db.collection('signedFolders').onSnapshot(snapshot => {
+                    const folders = [];
+                    snapshot.forEach(doc => folders.push({ ...doc.data(), docId: doc.id }));
+                    this.state.signedFolders = folders;
+                    const active = document.querySelector('main > section:not(.hide)');
+                    if (active && active.id === 'signed-folder-section') this.renderSignedFolder();
+                }, err => console.error("[SignedFolders Error]", err));
             },
 
             updateLogo: function () {
@@ -3749,6 +3829,19 @@
                     }
                 }
 
+                const trashCount = this.state.orders.filter(o => o.isDeleted === true).length;
+
+                // Update Empty Trash Button (Admin in Trash view)
+                const emptyTrashBtn = document.getElementById('btn-empty-trash');
+                if (emptyTrashBtn) {
+                    if (role === 'admin' && this.state.showTrash && trashCount > 0) {
+                        emptyTrashBtn.classList.remove('hidden');
+                        emptyTrashBtn.innerHTML = `<i class="fas fa-fire-alt mr-1"></i> Empty Trash (${trashCount})`;
+                    } else {
+                        emptyTrashBtn.classList.add('hidden');
+                    }
+                }
+
                 // Update Trash Toggle Button
                 const trashBtn = document.getElementById('btn-toggle-trash');
                 if (trashBtn) {
@@ -3758,7 +3851,7 @@
                             trashBtn.innerHTML = '<i class="fas fa-arrow-left mr-1"></i> Back to Active Orders';
                             trashBtn.className = "bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2";
                         } else {
-                            trashBtn.innerHTML = '<i class="fas fa-trash-restore mr-1"></i> View Trash';
+                            trashBtn.innerHTML = `<i class="fas fa-trash-restore mr-1"></i> View Trash${trashCount > 0 ? ` (${trashCount})` : ''}`;
                             trashBtn.className = "bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2";
                         }
                     } else {
@@ -3842,9 +3935,10 @@
                     // Action Buttons (Improved Spacing)
                     let actions = '';
                     if (this.state.showTrash) {
-                        // Trash view: only show Restore button
-                        actions = `<div class="flex flex-col gap-3 w-full">
+                        // Trash view: Restore OR Permanently Delete
+                        actions = `<div class="flex flex-col gap-2 w-full">
                             <button onclick="app.restoreOrder('${order.docId}')" class="text-xs bg-green-50 text-green-700 border border-green-300 px-3 py-2 rounded-lg hover:bg-green-100 transition font-bold"><i class="fas fa-trash-restore mr-1"></i>Restore Order</button>
+                            ${role === 'admin' ? `<button onclick="app.permanentlyDeleteOrder('${order.docId}')" class="text-xs bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 transition font-bold"><i class="fas fa-times-circle mr-1"></i>Delete Forever</button>` : ''}
                         </div>`;
                     } else {
                         actions = `<div class="flex flex-col gap-3 w-full">`;
@@ -3852,6 +3946,8 @@
                         if (role === 'admin') {
                             if (!order.isLocked) {
                                 actions += `<button onclick="app.openEditModal('${order.docId}')" class="text-xs bg-amber-50 text-amber-600 border border-amber-200 px-3 py-2 rounded-lg hover:bg-amber-100 transition font-medium">Edit Order</button>`;
+                            } else {
+                                actions += `<button onclick="app.toggleInvoiceLock('${order.docId}', false)" class="text-xs bg-slate-700 text-white px-3 py-2 rounded-lg hover:bg-slate-800 transition font-bold"><i class="fas fa-unlock mr-1"></i>Unlock Invoice</button>`;
                             }
                             if (!order.isReceived && !order.isLocked) actions += `<button onclick="app.receiveOrder('${order.docId}')" class="text-xs bg-purple-50 text-purple-600 border border-purple-200 px-3 py-2 rounded-lg hover:bg-purple-100 transition font-medium">Receive</button>`;
                             if (!order.isApproved && !order.isLocked) actions += `<button onclick="app.approveOrder('${order.docId}')" class="text-xs bg-green-50 text-green-600 border border-green-200 px-3 py-2 rounded-lg hover:bg-green-100 transition font-medium">Approve</button>`;
@@ -4471,7 +4567,7 @@
 
                     if (this.state.currentUser && this.state.currentUser.role === 'admin') {
                         const status = order.status || 'Pending';
-                        buttonsHtml += `<button onclick="app.archiveInvoiceToFolder('${order.docId}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded shadow font-bold text-xs inline-flex items-center"><i class="fas fa-folder-plus mr-1.5"></i>Save to Signed Folder</button>`;
+                        buttonsHtml += `<button onclick="app.openSaveToFolderModal('${order.docId}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded shadow font-bold text-xs inline-flex items-center"><i class="fas fa-folder-plus mr-1.5"></i>Save to Signed Folder</button>`;
 
                         if (!order.isLocked) {
                             if (status === 'Pending') {
@@ -6799,6 +6895,7 @@
                         const o = this.state.orders.find(ord => ord.docId === docId);
                         if (o) Object.assign(o, updates);
                         this.renderInvoice(docId);
+                        this.renderOrders();
                         alert(lockState ? "Invoice Locked!" : "Invoice Unlocked!");
                     })
                     .catch(err => alert("Error updating lock: " + err.message));
@@ -6851,48 +6948,221 @@
             },
 
             // ==========================================
-            // ✅ SIGNED INVOICES FOLDER (UPLOAD + DIRECT SAVE)
+            // ✅ TRASH CLEANUP (EMPTY TRASH & PERMANENT DELETE)
             // ==========================================
-            renderSignedFolder: function () {
-                const monthInput = document.getElementById('sf-month');
-                if (monthInput && !monthInput.value) {
-                    const now = new Date();
-                    monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            permanentlyDeleteOrder: async function (docId) {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                const order = this.state.orders.find(o => o.docId === docId);
+                const label = order && order.orderId ? `#${String(order.orderId).padStart(3, '0')}` : docId.slice(0, 6);
+                if (!confirm(`PERMANENTLY delete trashed Order ${label}?\n\nThis will completely remove it from the database to free space and CANNOT be undone.`)) return;
+                try {
+                    await db.collection('orders').doc(docId).delete();
+                    alert(`Order ${label} permanently deleted.`);
+                } catch (err) {
+                    console.error('Permanent delete error:', err);
+                    alert('Failed to permanently delete order: ' + err.message);
+                }
+            },
+
+            emptyTrash: async function () {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                const trashed = this.state.orders.filter(o => o.isDeleted === true);
+                if (trashed.length === 0) return alert('Trash is already empty.');
+                if (!confirm(`PERMANENTLY delete all ${trashed.length} item(s) in Trash?\n\nThis cannot be undone and will free up database space.`)) return;
+
+                try {
+                    for (let i = 0; i < trashed.length; i += 450) {
+                        const batch = db.batch();
+                        trashed.slice(i, i + 450).forEach(o => {
+                            batch.delete(db.collection('orders').doc(o.docId));
+                        });
+                        await batch.commit();
+                    }
+                    alert(`Trash emptied (${trashed.length} order(s) permanently deleted).`);
+                } catch (err) {
+                    console.error('Empty trash error:', err);
+                    alert('Error emptying trash: ' + err.message);
+                }
+            },
+
+            // ==========================================
+            // ✅ NESTED SIGNED INVOICES FOLDER (MONTH -> CLIENT FOLDERS)
+            // ==========================================
+            getClientFoldersForMonth: function (monthStr) {
+                const set = new Set(['General']);
+                (this.state.signedFolders || []).forEach(f => {
+                    if (!monthStr || monthStr === 'all' || f.folderMonth === monthStr) {
+                        if (f.clientFolder) set.add(f.clientFolder);
+                    }
+                });
+                (this.state.signedInvoices || []).forEach(i => {
+                    if (!monthStr || monthStr === 'all' || i.folderMonth === monthStr) {
+                        set.add(i.clientFolder || i.customerName || 'General');
+                    }
+                });
+                return Array.from(set).sort((a, b) => a === 'General' ? -1 : b === 'General' ? 1 : a.localeCompare(b));
+            },
+
+            createClientSubfolder: async function () {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                const monthEl = document.getElementById('sf-new-folder-month');
+                const nameEl = document.getElementById('sf-new-folder-name');
+                const folderMonth = monthEl ? monthEl.value : '';
+                const clientFolder = nameEl ? nameEl.value.trim() : '';
+
+                if (!folderMonth) return alert('Please select a Month Folder.');
+                if (!clientFolder) return alert('Please enter a Client Folder Name.');
+
+                const exists = (this.state.signedFolders || []).some(f =>
+                    f.folderMonth === folderMonth && (f.clientFolder || '').toLowerCase() === clientFolder.toLowerCase()
+                );
+                if (exists) {
+                    this.state.selectedFolderMonth = folderMonth;
+                    this.state.selectedFolderClient = clientFolder;
+                    this.renderSignedFolder();
+                    return alert(`Folder "${clientFolder}" already exists inside ${folderMonth}. Selected it for you!`);
                 }
 
+                try {
+                    await db.collection('signedFolders').add({
+                        folderMonth,
+                        clientFolder,
+                        createdAt: new Date().toISOString(),
+                        createdBy: this.state.currentUser.email
+                    });
+                    if (nameEl) nameEl.value = '';
+                    this.state.selectedFolderMonth = folderMonth;
+                    this.state.selectedFolderClient = clientFolder;
+                    const upMonth = document.getElementById('sf-month');
+                    if (upMonth) upMonth.value = folderMonth;
+                    this.renderSignedFolder();
+                    alert(`Created client folder "${clientFolder}" inside ${folderMonth}!`);
+                } catch (err) {
+                    console.error('Create folder error:', err);
+                    alert('Error creating folder: ' + err.message);
+                }
+            },
+
+            deleteEmptyClientFolder: async function (folderDocId, clientName, monthStr) {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                const hasItems = (this.state.signedInvoices || []).some(i =>
+                    i.folderMonth === monthStr && (i.clientFolder || i.customerName || 'General') === clientName
+                );
+                if (hasItems) return alert(`Cannot delete "${clientName}" because it still contains files.`);
+                if (!confirm(`Delete empty folder "${clientName}" from ${monthStr}?`)) return;
+                try {
+                    await db.collection('signedFolders').doc(folderDocId).delete();
+                    if (this.state.selectedFolderClient === clientName) this.state.selectedFolderClient = 'all';
+                    this.renderSignedFolder();
+                } catch (err) {
+                    alert('Error deleting folder: ' + err.message);
+                }
+            },
+
+            refreshSignedFolderDropdowns: function () {
+                const monthEl = document.getElementById('sf-month');
+                const selectEl = document.getElementById('sf-client-folder');
+                if (!selectEl) return;
+                const m = monthEl ? monthEl.value : '';
+                const cur = selectEl.value;
+                const clients = this.getClientFoldersForMonth(m);
+                let html = clients.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+                html += `<option value="__new__">+ Create New Client Folder...</option>`;
+                selectEl.innerHTML = html;
+                if (this.state.selectedFolderClient && this.state.selectedFolderClient !== 'all' && clients.includes(this.state.selectedFolderClient)) {
+                    selectEl.value = this.state.selectedFolderClient;
+                } else if (clients.includes(cur)) {
+                    selectEl.value = cur;
+                }
+                this.onSfClientSelectChange();
+            },
+
+            onSfClientSelectChange: function () {
+                const selectEl = document.getElementById('sf-client-folder');
+                const newEl = document.getElementById('sf-client-folder-new');
+                if (!selectEl || !newEl) return;
+                if (selectEl.value === '__new__') newEl.classList.remove('hidden');
+                else newEl.classList.add('hidden');
+            },
+
+            renderSignedFolder: function () {
+                const now = new Date();
+                const defMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                const monthInput = document.getElementById('sf-month');
+                const newFolderMonth = document.getElementById('sf-new-folder-month');
+                if (monthInput && !monthInput.value) monthInput.value = defMonth;
+                if (newFolderMonth && !newFolderMonth.value) newFolderMonth.value = defMonth;
+
                 const list = this.state.signedInvoices || [];
-                const folderCounts = {};
+                const customFolders = this.state.signedFolders || [];
+
+                const monthCounts = {};
+                customFolders.forEach(f => {
+                    if (f.folderMonth && !(f.folderMonth in monthCounts)) monthCounts[f.folderMonth] = 0;
+                });
                 list.forEach(item => {
                     const fm = item.folderMonth || 'Uncategorized';
-                    folderCounts[fm] = (folderCounts[fm] || 0) + 1;
+                    monthCounts[fm] = (monthCounts[fm] || 0) + 1;
                 });
 
                 const pillsEl = document.getElementById('sf-folder-pills');
+                const activeMonth = this.state.selectedFolderMonth || 'all';
                 if (pillsEl) {
-                    const activeFolder = this.state.selectedFolderMonth || 'all';
-                    const months = Object.keys(folderCounts).sort().reverse();
-                    let pHtml = `<button onclick="app.setSignedFolderFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeFolder === 'all' ? 'bg-primary-800 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"><i class="fas fa-folder mr-1"></i>All (${list.length})</button>`;
+                    const months = Object.keys(monthCounts).sort().reverse();
+                    let pHtml = `<button onclick="app.setSignedFolderFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeMonth === 'all' ? 'bg-primary-800 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}"><i class="fas fa-layer-group mr-1"></i>All Months (${list.length})</button>`;
                     months.forEach(m => {
-                        pHtml += `<button onclick="app.setSignedFolderFilter('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeFolder === m ? 'bg-amber-500 text-white shadow' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'}"><i class="fas fa-folder-open mr-1"></i>${m} (${folderCounts[m]})</button>`;
+                        pHtml += `<button onclick="app.setSignedFolderFilter('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeMonth === m ? 'bg-amber-500 text-white shadow' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'}"><i class="fas fa-folder mr-1"></i>${m} (${monthCounts[m]})</button>`;
                     });
                     pillsEl.innerHTML = pHtml;
                 }
+
+                // Client Subfolders inside selected month
+                const clientPillsEl = document.getElementById('sf-client-pills');
+                const activeClient = this.state.selectedFolderClient || 'all';
+                if (clientPillsEl) {
+                    const clientNames = this.getClientFoldersForMonth(activeMonth);
+                    const clientCounts = {};
+                    list.forEach(i => {
+                        if (activeMonth !== 'all' && i.folderMonth !== activeMonth) return;
+                        const cf = i.clientFolder || i.customerName || 'General';
+                        clientCounts[cf] = (clientCounts[cf] || 0) + 1;
+                    });
+                    const totalInMonth = Object.values(clientCounts).reduce((a, b) => a + b, 0);
+                    let cHtml = `<button onclick="app.setSignedClientFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeClient === 'all' ? 'bg-indigo-700 text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">All Clients (${totalInMonth})</button>`;
+                    clientNames.forEach(cf => {
+                        const cnt = clientCounts[cf] || 0;
+                        const folderDoc = activeMonth !== 'all'
+                            ? customFolders.find(f => f.folderMonth === activeMonth && f.clientFolder === cf)
+                            : null;
+                        const escCf = cf.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        cHtml += `<div class="inline-flex items-center">
+                            <button onclick="app.setSignedClientFilter('${escCf}')" class="px-3 py-1.5 ${folderDoc && cnt === 0 ? 'rounded-l-lg' : 'rounded-lg'} text-xs font-bold transition ${activeClient === cf ? 'bg-teal-600 text-white shadow' : 'bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100'}"><i class="fas fa-folder-open mr-1"></i>${cf} (${cnt})</button>
+                            ${folderDoc && cnt === 0 ? `<button onclick="app.deleteEmptyClientFolder('${folderDoc.docId}', '${escCf}', '${activeMonth}')" title="Delete empty folder" class="px-1.5 py-1.5 rounded-r-lg bg-red-50 hover:bg-red-100 text-red-600 border border-l-0 border-teal-200 text-xs"><i class="fas fa-times"></i></button>` : ''}
+                        </div>`;
+                    });
+                    clientPillsEl.innerHTML = cHtml;
+                }
+
+                this.refreshSignedFolderDropdowns();
 
                 const grid = document.getElementById('sf-folder-grid');
                 if (!grid) return;
 
                 const search = (document.getElementById('sf-search') ? document.getElementById('sf-search').value : '').trim().toLowerCase();
                 const filtered = list.filter(item => {
-                    if (this.state.selectedFolderMonth !== 'all' && (item.folderMonth || 'Uncategorized') !== this.state.selectedFolderMonth) return false;
+                    if (activeMonth !== 'all' && (item.folderMonth || 'Uncategorized') !== activeMonth) return false;
+                    const cf = item.clientFolder || item.customerName || 'General';
+                    if (activeClient !== 'all' && cf !== activeClient) return false;
                     if (!search) return true;
                     return (item.customerName || '').toLowerCase().includes(search) ||
+                           cf.toLowerCase().includes(search) ||
                            String(item.orderId || '').toLowerCase().includes(search) ||
                            (item.notes || '').toLowerCase().includes(search) ||
                            (item.fileName || '').toLowerCase().includes(search);
                 });
 
                 if (filtered.length === 0) {
-                    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-sm">No signed invoices in this folder yet. Upload a file above or click <b>Save to Signed Folder</b> on any invoice.</div>`;
+                    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-sm">No files inside this folder yet. Upload a file above or use <b>Save to Signed Folder</b> on any invoice.</div>`;
                     return;
                 }
 
@@ -6900,6 +7170,7 @@
                     const dt = item.uploadedAt ? new Date(item.uploadedAt).toLocaleDateString() : '';
                     const isDirect = item.source === 'invoice';
                     const isImg = item.fileDataUrl && item.fileDataUrl.startsWith('data:image/');
+                    const cf = item.clientFolder || item.customerName || 'General';
                     const previewHtml = isImg
                         ? `<img src="${item.fileDataUrl}" class="w-full h-32 object-cover rounded-lg border mb-2 bg-white">`
                         : isDirect
@@ -6916,7 +7187,7 @@
                     <div class="border rounded-xl p-3 bg-slate-50/70 hover:shadow-md transition flex flex-col">
                         ${previewHtml}
                         <div class="flex justify-between items-start gap-2 mb-1">
-                            <div class="font-bold text-sm text-gray-800 truncate">${item.customerName || 'Unknown Customer'}</div>
+                            <div class="font-bold text-sm text-gray-800 truncate">${cf}</div>
                             <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">${item.folderMonth || ''}</span>
                         </div>
                         <div class="text-xs text-gray-500 mb-1">
@@ -6934,6 +7205,18 @@
 
             setSignedFolderFilter: function (folderMonth) {
                 this.state.selectedFolderMonth = folderMonth;
+                this.state.selectedFolderClient = 'all';
+                if (folderMonth !== 'all') {
+                    const upMonth = document.getElementById('sf-month');
+                    const newMonth = document.getElementById('sf-new-folder-month');
+                    if (upMonth) upMonth.value = folderMonth;
+                    if (newMonth) newMonth.value = folderMonth;
+                }
+                this.renderSignedFolder();
+            },
+
+            setSignedClientFilter: function (clientFolder) {
+                this.state.selectedFolderClient = clientFolder;
                 this.renderSignedFolder();
             },
 
@@ -6964,21 +7247,40 @@
                 });
             },
 
+            ensureClientSubfolderExists: async function (folderMonth, clientFolder) {
+                if (!folderMonth || !clientFolder || clientFolder === 'General') return;
+                const exists = (this.state.signedFolders || []).some(f =>
+                    f.folderMonth === folderMonth && (f.clientFolder || '').toLowerCase() === clientFolder.toLowerCase()
+                );
+                if (!exists) {
+                    await db.collection('signedFolders').add({
+                        folderMonth,
+                        clientFolder,
+                        createdAt: new Date().toISOString(),
+                        createdBy: this.state.currentUser ? this.state.currentUser.email : 'admin'
+                    });
+                }
+            },
+
             uploadSignedInvoiceFile: async function () {
                 if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
                 const fileInput = document.getElementById('sf-file-input');
                 const monthEl = document.getElementById('sf-month');
-                const custEl = document.getElementById('sf-customer');
+                const selectEl = document.getElementById('sf-client-folder');
+                const newFolderEl = document.getElementById('sf-client-folder-new');
                 const orderEl = document.getElementById('sf-order-id');
                 const notesEl = document.getElementById('sf-notes');
 
                 const file = fileInput && fileInput.files ? fileInput.files[0] : null;
                 const folderMonth = monthEl ? monthEl.value : '';
-                const customerName = custEl ? custEl.value.trim() : '';
+                let clientFolder = selectEl ? selectEl.value : 'General';
+                if (clientFolder === '__new__') {
+                    clientFolder = newFolderEl ? newFolderEl.value.trim() : '';
+                }
 
                 if (!file) return alert('Please choose a signed invoice image or PDF file to upload.');
                 if (!folderMonth) return alert('Please choose a Month Folder.');
-                if (!customerName) return alert('Please enter the Customer / Account Name.');
+                if (!clientFolder) return alert('Please select or enter a Client Folder name.');
 
                 try {
                     let dataUrl = '';
@@ -6996,10 +7298,13 @@
                         });
                     }
 
+                    await this.ensureClientSubfolderExists(folderMonth, clientFolder);
+
                     await db.collection('signedInvoices').add({
                         source: 'upload',
                         folderMonth,
-                        customerName,
+                        clientFolder,
+                        customerName: clientFolder,
                         orderId: orderEl ? orderEl.value.trim() : '',
                         notes: notesEl ? notesEl.value.trim() : '',
                         fileName: file.name,
@@ -7010,47 +7315,99 @@
                     });
 
                     fileInput.value = '';
-                    if (custEl) custEl.value = '';
+                    if (newFolderEl) newFolderEl.value = '';
                     if (orderEl) orderEl.value = '';
                     if (notesEl) notesEl.value = '';
-                    alert(`Signed invoice uploaded to folder ${folderMonth}!`);
+                    this.state.selectedFolderMonth = folderMonth;
+                    this.state.selectedFolderClient = clientFolder;
+                    alert(`Uploaded to ${folderMonth} / ${clientFolder}!`);
                 } catch (err) {
                     console.error('Upload signed invoice error:', err);
                     alert('Failed to upload signed invoice: ' + err.message);
                 }
             },
 
-            archiveInvoiceToFolder: async function (docId) {
+            openSaveToFolderModal: function (docId) {
                 if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
                 const order = this.state.orders.find(o => o.docId === docId);
                 if (!order) return;
 
+                this.state.pendingArchiveDocId = docId;
                 const d = this.getOrderEffectiveDate(order);
-                const folderMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                const defMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                const mEl = document.getElementById('stf-month');
+                const nEl = document.getElementById('stf-notes');
+                if (mEl) mEl.value = defMonth;
+                if (nEl) nEl.value = order.isLocked ? 'Locked & Signed' : '';
+
+                this.refreshSaveToFolderDropdown(order.customer ? order.customer.name : '');
+                document.getElementById('save-folder-modal').classList.remove('hidden');
+            },
+
+            refreshSaveToFolderDropdown: function (preferredClient = '') {
+                const mEl = document.getElementById('stf-month');
+                const selEl = document.getElementById('stf-client-select');
+                if (!selEl) return;
+                const m = mEl ? mEl.value : '';
+                const existing = this.getClientFoldersForMonth(m);
+                const candidates = new Set(existing);
+                if (preferredClient) candidates.add(preferredClient);
+
+                let html = Array.from(candidates).map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+                html += `<option value="__new__">+ Create New Client Folder...</option>`;
+                selEl.innerHTML = html;
+
+                if (preferredClient && candidates.has(preferredClient)) selEl.value = preferredClient;
+                this.onStfClientSelectChange();
+            },
+
+            onStfClientSelectChange: function () {
+                const selEl = document.getElementById('stf-client-select');
+                const newEl = document.getElementById('stf-client-new');
+                if (!selEl || !newEl) return;
+                if (selEl.value === '__new__') newEl.classList.remove('hidden');
+                else newEl.classList.add('hidden');
+            },
+
+            confirmSaveInvoiceToFolder: async function () {
+                const docId = this.state.pendingArchiveDocId;
+                const order = this.state.orders.find(o => o.docId === docId);
+                if (!order) return;
+
+                const folderMonth = document.getElementById('stf-month').value;
+                const selVal = document.getElementById('stf-client-select').value;
+                const newVal = document.getElementById('stf-client-new').value.trim();
+                const notes = document.getElementById('stf-notes').value.trim();
+                const clientFolder = selVal === '__new__' ? newVal : selVal;
+
+                if (!folderMonth) return alert('Please select a Month Folder.');
+                if (!clientFolder) return alert('Please select or enter a Client Folder name.');
+
                 const orderLabel = order.orderId ? String(order.orderId).padStart(3, '0') : docId.slice(0, 6);
 
-                if (!confirm(`Save Invoice #${orderLabel} (${order.customer ? order.customer.name : ''}) directly to Signed Invoices Folder (${folderMonth})?`)) return;
-
                 try {
+                    await this.ensureClientSubfolderExists(folderMonth, clientFolder);
                     await db.collection('signedInvoices').add({
                         source: 'invoice',
                         folderMonth,
+                        clientFolder,
                         orderDocId: order.docId,
                         orderId: orderLabel,
-                        customerName: order.customer ? order.customer.name : 'Unknown',
+                        customerName: order.customer ? order.customer.name : clientFolder,
                         customerBusiness: order.customer ? (order.customer.business || '') : '',
                         invoiceDate: order.date,
                         items: order.items || [],
                         total: order.total || 0,
                         status: order.status || 'Pending',
                         signatures: order.signatures || {},
-                        notes: order.isLocked ? 'Locked & Signed' : 'Saved directly from Invoice page',
+                        notes: notes || (order.isLocked ? 'Locked & Signed' : 'Saved directly from Invoice page'),
                         uploadedAt: new Date().toISOString(),
                         uploadedBy: this.state.currentUser.email
                     });
-                    alert(`Saved Invoice #${orderLabel} to Signed Folder (${folderMonth})!`);
+                    document.getElementById('save-folder-modal').classList.add('hidden');
+                    alert(`Saved Invoice #${orderLabel} to folder ${folderMonth} / ${clientFolder}!`);
                 } catch (err) {
-                    console.error('Archive invoice error:', err);
+                    console.error('Save to folder error:', err);
                     alert('Error saving to Signed Folder: ' + err.message);
                 }
             },
@@ -7060,7 +7417,8 @@
                 if (!item) return;
                 const titleEl = document.getElementById('sf-viewer-title');
                 const bodyEl = document.getElementById('sf-viewer-body');
-                if (titleEl) titleEl.innerText = `${item.customerName || 'Signed Invoice'}${item.orderId ? ` (#${item.orderId})` : ''} — Folder ${item.folderMonth || ''}`;
+                const cf = item.clientFolder || item.customerName || 'Signed Invoice';
+                if (titleEl) titleEl.innerText = `${cf}${item.orderId ? ` (#${item.orderId})` : ''} — ${item.folderMonth || ''}`;
                 if (!bodyEl) return;
 
                 if (item.fileDataUrl) {
@@ -7077,8 +7435,8 @@
                     bodyEl.innerHTML = `
                     <div class="bg-white p-6 rounded shadow w-full max-w-2xl text-xs">
                         <div class="flex justify-between border-b pb-3 mb-3">
-                            <div><h2 class="text-lg font-bold text-primary-800">ARCHIVED INVOICE #${item.orderId || '---'}</h2><p>${item.customerName || ''}</p></div>
-                            <div class="text-right"><p>Folder: <b>${item.folderMonth}</b></p><p>Date: ${item.invoiceDate ? new Date(item.invoiceDate).toLocaleDateString() : ''}</p></div>
+                            <div><h2 class="text-lg font-bold text-primary-800">ARCHIVED INVOICE #${item.orderId || '---'}</h2><p>${item.customerName || cf}</p></div>
+                            <div class="text-right"><p>Folder: <b>${item.folderMonth} / ${cf}</b></p><p>Date: ${item.invoiceDate ? new Date(item.invoiceDate).toLocaleDateString() : ''}</p></div>
                         </div>
                         <table class="w-full mb-4"><thead class="bg-gray-100"><tr><th class="p-1.5 text-left">Item</th><th class="p-1.5 text-center">Qty</th><th class="p-1.5 text-right">Unit Price</th><th class="p-1.5 text-right">Total</th></tr></thead><tbody>${itemsRows}</tbody></table>
                         <div class="text-right font-bold text-sm mb-6">Grand Total: ₦${Number(item.total||0).toLocaleString()}</div>

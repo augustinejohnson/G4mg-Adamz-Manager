@@ -76,8 +76,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // 7. SIGNED INVOICES FOLDER (Admin Archive)
+    // 7. SIGNED INVOICES FOLDER & CLIENT SUBFOLDERS (Admin Archive)
     match /signedInvoices/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /signedFolders/{docId} {
       allow read, write: if isAdmin();
     }
   }
