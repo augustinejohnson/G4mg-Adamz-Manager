@@ -51,6 +51,7 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -142,6 +143,11 @@
             background: #a8a8a8;
         }
 
+        .sig-pad-canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
         @media print {
 
             /* 1. Global Reset */
@@ -175,10 +181,25 @@
                 overflow: visible !important;
             }
 
-            /* 5. Show Invoice Section & Contents */
-            #invoice-section,
-            #invoice-section * {
+            /* 5. Show Invoice or Analytics Section & Contents */
+            body:not(.print-analytics) #invoice-section,
+            body:not(.print-analytics) #invoice-section * {
                 visibility: visible !important;
+            }
+            body.print-analytics #analytics-hub-section,
+            body.print-analytics #analytics-hub-section * {
+                visibility: visible !important;
+            }
+            body.print-analytics #analytics-hub-section {
+                display: block !important;
+                position: absolute !important;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 8mm;
+                background-color: white;
+                z-index: 9999;
             }
 
             /* 6. Position Invoice absolutely at top-left */
@@ -492,13 +513,19 @@
                     </h2>
                     <p class="text-gray-500 text-sm">Real-time Overview & Performance Metrics</p>
                 </div>
-                <div class="w-full md:w-auto bg-white p-2 rounded-lg shadow-sm border">
-                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Analyze
-                        Client:</label>
-                    <select id="analytics-client-filter" onchange="app.renderAnalytics()"
-                        class="w-full md:w-64 bg-transparent font-bold text-primary-800 focus:outline-none">
-                        <option value="all">Global Overview (All Clients)</option>
-                    </select>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                    <button onclick="app.showSection('analytics-hub-section')"
+                        class="bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow flex items-center justify-center gap-2 transition">
+                        <i class="fas fa-chart-pie"></i> Executive Analytics &amp; Workbooks
+                    </button>
+                    <div class="w-full md:w-auto bg-white p-2 rounded-lg shadow-sm border">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Analyze
+                            Client:</label>
+                        <select id="analytics-client-filter" onchange="app.renderAnalytics()"
+                            class="w-full md:w-64 bg-transparent font-bold text-primary-800 focus:outline-none">
+                            <option value="all">Global Overview (All Clients)</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -606,6 +633,213 @@
                     <h4 class="font-bold text-lg mb-6 text-gray-800 flex items-center gap-2"><i
                             class="fas fa-chart-bar text-medical-600"></i> Top Selling Products</h4>
                     <canvas id="productsChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- NEW: Tableau-Style Executive Analytics & Monthly Workbooks (Admin Only) -->
+        <section id="analytics-hub-section" class="hide max-w-7xl mx-auto">
+            <!-- Tableau-Style Header -->
+            <div class="bg-gradient-to-r from-slate-900 via-primary-900 to-slate-900 text-white rounded-2xl shadow-xl p-6 mb-6">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300 mb-1">
+                            <i class="fas fa-database"></i> Chief Data Analyst Intelligence Suite
+                        </div>
+                        <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">Executive Sales &amp; Product Analytics</h2>
+                        <p class="text-xs md:text-sm text-slate-300 mt-1">
+                            Scope: <span class="font-semibold text-white">Received Items Only</span> (Pending, Approved-Only, Cancelled &amp; Deleted Excluded) &bull; Attribution: <span class="font-semibold text-white">Received Date (Default)</span>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button onclick="app.downloadMonthlyWorkbook('month')"
+                            class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs md:text-sm font-bold flex items-center gap-2 transition">
+                            <i class="fas fa-file-excel"></i> Download <span id="ah-dl-month-label">Month</span> (.xlsx)
+                        </button>
+                        <button onclick="app.downloadMonthlyWorkbook('year')"
+                            class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs md:text-sm font-bold flex items-center gap-2 transition">
+                            <i class="fas fa-layer-group"></i> Download Full Year (.xlsx)
+                        </button>
+                        <button onclick="app.printSection('analytics')"
+                            class="bg-white/15 hover:bg-white/25 border border-white/20 text-white px-4 py-2.5 rounded-xl text-xs md:text-sm font-bold flex items-center gap-2 transition">
+                            <i class="fas fa-print"></i> Boardroom Print
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Tableau Slicer Ribbon -->
+                <div class="mt-6 pt-5 border-t border-white/15 space-y-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="bg-white/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                            <label class="text-[11px] font-bold uppercase text-slate-300">Year</label>
+                            <select id="ah-year-select" onchange="app.setAnalyticsYear(this.value)"
+                                class="bg-transparent text-white font-bold text-sm outline-none cursor-pointer">
+                            </select>
+                        </div>
+                        <div class="bg-white/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                            <label class="text-[11px] font-bold uppercase text-slate-300">Group</label>
+                            <select id="ah-group-filter" onchange="app.renderAnalyticsHub()"
+                                class="bg-transparent text-white font-bold text-sm outline-none cursor-pointer">
+                                <option value="all" class="text-gray-800">All Channels</option>
+                                <option value="G4MG" class="text-gray-800">G4MG (Wholesale/Pharmacies)</option>
+                                <option value="Clem" class="text-gray-800">Clem</option>
+                                <option value="Peter" class="text-gray-800">Peter (Okafor Onyedikachi)</option>
+                                <option value="Amos" class="text-gray-800">Amos (Amos Wetpin)</option>
+                            </select>
+                        </div>
+                        <div class="bg-white/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                            <label class="text-[11px] font-bold uppercase text-slate-300">Account</label>
+                            <select id="ah-account-filter" onchange="app.renderAnalyticsHub()"
+                                class="bg-transparent text-white font-bold text-sm outline-none cursor-pointer max-w-[180px]">
+                                <option value="all" class="text-gray-800">All Accounts</option>
+                            </select>
+                        </div>
+                        <div class="bg-white/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                            <label class="text-[11px] font-bold uppercase text-slate-300">Product</label>
+                            <select id="ah-product-filter" onchange="app.renderAnalyticsHub()"
+                                class="bg-transparent text-white font-bold text-sm outline-none cursor-pointer max-w-[180px]">
+                                <option value="all" class="text-gray-800">All Products</option>
+                            </select>
+                        </div>
+                        <button onclick="app.resetAnalyticsFilters()"
+                            class="no-print text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg font-semibold text-slate-200 transition">
+                            <i class="fas fa-undo mr-1"></i> Reset
+                        </button>
+                    </div>
+
+                    <!-- 12-Month Selector Strip (Jan - Dec + Full Year) -->
+                    <div id="ah-month-pills" class="flex flex-wrap gap-1.5">
+                        <!-- Injected dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Executive KPI Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 border-t-4 border-t-blue-600">
+                    <p class="text-[11px] font-bold uppercase text-gray-500">Received Revenue</p>
+                    <h3 id="ah-kpi-rev" class="text-2xl font-extrabold text-gray-900 mt-1">₦0</h3>
+                    <div id="ah-kpi-rev-mom" class="text-xs font-semibold mt-1 text-gray-500">--</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 border-t-4 border-t-emerald-600">
+                    <p class="text-[11px] font-bold uppercase text-gray-500">Total Units Sold</p>
+                    <h3 id="ah-kpi-units" class="text-2xl font-extrabold text-gray-900 mt-1">0</h3>
+                    <div id="ah-kpi-units-mom" class="text-xs font-semibold mt-1 text-gray-500">--</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 border-t-4 border-t-indigo-600">
+                    <p class="text-[11px] font-bold uppercase text-gray-500">Orders &amp; Avg Value</p>
+                    <h3 id="ah-kpi-orders" class="text-2xl font-extrabold text-gray-900 mt-1">0</h3>
+                    <div id="ah-kpi-aov" class="text-xs font-semibold mt-1 text-indigo-700">AOV: ₦0</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 border-t-4 border-t-teal-600">
+                    <p class="text-[11px] font-bold uppercase text-gray-500">G4MG Direct Share</p>
+                    <h3 id="ah-kpi-g4mg-share" class="text-2xl font-extrabold text-teal-700 mt-1">0%</h3>
+                    <div id="ah-kpi-rep-share" class="text-xs font-semibold mt-1 text-gray-500">Reps: 0%</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 border-t-4 border-t-amber-500">
+                    <p class="text-[11px] font-bold uppercase text-gray-500">Top Star Product</p>
+                    <h3 id="ah-kpi-top-prod" class="text-lg font-extrabold text-gray-900 mt-1 truncate">N/A</h3>
+                    <div id="ah-kpi-top-prod-val" class="text-xs font-semibold mt-1 text-amber-700">₦0</div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 border-t-4 border-t-purple-600">
+                    <p class="text-[11px] font-bold uppercase text-gray-500">Top Account</p>
+                    <h3 id="ah-kpi-top-acct" class="text-lg font-extrabold text-gray-900 mt-1 truncate">N/A</h3>
+                    <div id="ah-kpi-top-acct-val" class="text-xs font-semibold mt-1 text-purple-700">₦0</div>
+                </div>
+            </div>
+
+            <!-- Chief Data Analyst Automated Executive Briefing -->
+            <div class="bg-gradient-to-br from-amber-50 via-white to-blue-50 border border-amber-200 rounded-2xl p-5 mb-6 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm md:text-base font-extrabold text-slate-800 flex items-center gap-2">
+                        <span class="bg-amber-500 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs"><i class="fas fa-lightbulb"></i></span>
+                        Executive Owner Briefing &mdash; <span id="ah-briefing-period" class="text-primary-800">Selected Period</span>
+                    </h3>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Auto-Synthesized Insights</span>
+                </div>
+                <ul id="ah-owner-briefing" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs md:text-sm text-slate-700">
+                    <!-- Injected dynamically -->
+                </ul>
+            </div>
+
+            <!-- Tableau-Style 2x2 Visual Analytics Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h4 class="font-bold text-gray-800 text-sm md:text-base flex items-center gap-2">
+                                <i class="fas fa-calendar-alt text-primary-800"></i> Annual Monthly Trajectory (Jan &ndash; Dec)
+                            </h4>
+                            <p class="text-[11px] text-gray-500">Click any month pill above to inspect that month&apos;s workbook</p>
+                        </div>
+                    </div>
+                    <div class="h-72"><canvas id="ahChartAnnual"></canvas></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-800 text-sm md:text-base flex items-center gap-2">
+                            <i class="fas fa-users text-teal-600"></i> Collections by Group (G4MG vs Reps)
+                        </h4>
+                        <div class="flex bg-gray-100 rounded-lg p-0.5 text-xs font-bold no-print">
+                            <button onclick="app.setAnalyticsChartMetric('units')" id="ah-metric-units-btn" class="px-2.5 py-1 rounded-md bg-white shadow text-primary-800">Units</button>
+                            <button onclick="app.setAnalyticsChartMetric('revenue')" id="ah-metric-rev-btn" class="px-2.5 py-1 rounded-md text-gray-600">Revenue ₦</button>
+                        </div>
+                    </div>
+                    <div class="h-72"><canvas id="ahChartGroups"></canvas></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-800 text-sm md:text-base flex items-center gap-2">
+                            <i class="fas fa-ranking-star text-indigo-600"></i> Product Performance Ranking
+                        </h4>
+                        <span id="ah-prod-chart-subtitle" class="text-[11px] font-semibold text-gray-500">Sorted High &rarr; Low</span>
+                    </div>
+                    <div class="h-80"><canvas id="ahChartProducts"></canvas></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-800 text-sm md:text-base flex items-center gap-2">
+                            <i class="fas fa-building text-purple-600"></i> G4MG Component Accounts Breakdown
+                        </h4>
+                        <span class="text-[11px] font-semibold text-gray-500">Wholesale &amp; Pharmacy Partners</span>
+                    </div>
+                    <div class="h-80"><canvas id="ahChartG4mgAccounts"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Interactive Workbook Tabs (On-Page Exact Data Reference Format + Detailed Product Analysis) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-8">
+                <div class="bg-gray-50 border-b px-4 pt-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap gap-1">
+                        <button onclick="app.setAnalyticsWorkbookTab('products')" id="ah-tab-btn-products"
+                            class="ah-tab-btn px-4 py-2.5 text-xs md:text-sm font-bold rounded-t-lg border border-b-0 bg-white text-primary-800">
+                            <i class="fas fa-award mr-1.5 text-amber-500"></i> Product Performance (Detailed)
+                        </button>
+                        <button onclick="app.setAnalyticsWorkbookTab('collections')" id="ah-tab-btn-collections"
+                            class="ah-tab-btn px-4 py-2.5 text-xs md:text-sm font-bold rounded-t-lg text-gray-600 hover:text-gray-900">
+                            <i class="fas fa-table mr-1.5 text-teal-600"></i> <span id="ah-col-tab-label">Monthly Collections</span>
+                        </button>
+                        <button onclick="app.setAnalyticsWorkbookTab('g4mg')" id="ah-tab-btn-g4mg"
+                            class="ah-tab-btn px-4 py-2.5 text-xs md:text-sm font-bold rounded-t-lg text-gray-600 hover:text-gray-900">
+                            <i class="fas fa-sitemap mr-1.5 text-purple-600"></i> G4MG Breakdown
+                        </button>
+                        <button onclick="app.setAnalyticsWorkbookTab('raw')" id="ah-tab-btn-raw"
+                            class="ah-tab-btn px-4 py-2.5 text-xs md:text-sm font-bold rounded-t-lg text-gray-600 hover:text-gray-900">
+                            <i class="fas fa-list-alt mr-1.5 text-blue-600"></i> Received Data (<span id="ah-raw-count">0</span>)
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 pb-2 no-print">
+                        <input type="text" id="ah-table-search" oninput="app.renderAnalyticsWorkbookTable()"
+                            placeholder="Search item or customer..."
+                            class="border rounded-lg px-3 py-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-primary-800 w-48">
+                    </div>
+                </div>
+
+                <div id="ah-workbook-container" class="p-4 overflow-x-auto">
+                    <!-- Selected workbook table rendered dynamically -->
                 </div>
             </div>
         </section>
@@ -1211,6 +1445,11 @@
                         <option value="amos@g4mg.com">Amos Wetpin</option>
                     </select>
                     
+                    <button id="btn-toggle-hidden-invoices" onclick="app.toggleHiddenInvoices()"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2 hidden">
+                        <i class="fas fa-eye-slash mr-1"></i> Hidden Audit (<span id="hidden-invoices-count">0</span>)
+                    </button>
+
                     <button id="btn-toggle-trash" onclick="app.toggleTrash()"
                         class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2 hidden">
                         <i class="fas fa-trash-restore mr-1"></i> View Trash
@@ -1244,6 +1483,7 @@
         </section>
 
         <section id="invoice-section" class="hide bg-white p-4 md:p-6 max-w-3xl mx-auto shadow-lg border mt-4 text-sm">
+            <div id="inv-lock-banner" class="hidden mb-4 p-3 rounded-lg border text-xs font-bold flex flex-wrap items-center justify-between gap-2"></div>
             <div class="flex justify-between items-start border-b pb-4 mb-4">
                 <div class="flex items-center gap-3">
                     <img id="inv-logo" src="https://firebasestorage.googleapis.com/v0/b/g4mg-adamz-pharmacy.appspot.com/o/1000109594.jpg?alt=media&token=e937d531-2911-477d-8153-2ce16e78fc7f"
@@ -1290,17 +1530,8 @@
                 </tfoot>
             </table>
 
-            <div class="mt-8 pt-4 border-t border-gray-200">
-                <div class="flex justify-between items-end">
-                    <div class="text-center">
-                        <div class="w-48 border-b border-gray-400 mb-1"></div>
-                        <p class="font-bold text-[10px] text-gray-600">Authorized Signatory</p>
-                    </div>
-                    <div class="text-center">
-                        <div class="w-48 border-b border-gray-400 mb-1"></div>
-                        <p class="font-bold text-[10px] text-gray-600">Customer Signature & Date</p>
-                    </div>
-                </div>
+            <div id="inv-signatures-container" class="mt-6 pt-4 border-t border-gray-200">
+                <!-- Dynamic Dual Draw+Typed Signatures Injected Here -->
             </div>
 
             <div class="mt-6 flex flex-col sm:flex-row justify-center items-center gap-3 no-print relative z-10">
@@ -1325,11 +1556,26 @@
                 <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 mb-4">
                     <label class="block text-xs font-bold text-gray-700 mb-2"><i class="fas fa-plus-circle text-green-600 mr-1"></i> Add Product to Order</label>
                     <div class="flex flex-col gap-2">
-                        <select id="edit-add-product-select" class="w-full border rounded p-2 text-sm focus:ring-primary-800 outline-none">
+                        <select id="edit-add-product-select" onchange="app.onEditAddProductChange()" class="w-full border rounded p-2 text-sm focus:ring-primary-800 outline-none bg-white">
                             <option value="">Select a product...</option>
                         </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Price Tier</label>
+                                <select id="edit-add-price-tier" onchange="app.onEditPriceTierChange()" class="w-full border rounded p-2 text-xs font-semibold focus:ring-primary-800 outline-none bg-white">
+                                    <option value="staff">Staff Price</option>
+                                    <option value="wholesale">Wholesale Price</option>
+                                    <option value="custom">Custom Price</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Unit Price (₦)</label>
+                                <input type="number" id="edit-add-product-price" min="0" step="any" oninput="app.onEditCustomPriceInput()"
+                                    class="w-full border rounded p-2 text-xs font-bold text-primary-800 focus:ring-primary-800 outline-none bg-white" placeholder="0">
+                            </div>
+                        </div>
                         <div class="flex gap-2">
-                            <input type="number" id="edit-add-product-qty" value="1" min="1" class="w-20 border rounded p-2 text-sm text-center focus:ring-primary-800 outline-none" placeholder="Qty">
+                            <input type="number" id="edit-add-product-qty" value="1" min="1" class="w-20 border rounded p-2 text-sm text-center font-bold focus:ring-primary-800 outline-none bg-white" placeholder="Qty">
                             <button onclick="app.addEditOrderProduct()" class="flex-grow bg-green-100 hover:bg-green-200 text-green-800 border border-green-300 rounded px-3 py-2 text-sm font-bold transition">
                                 Add to Order
                             </button>
@@ -1770,7 +2016,14 @@
                 editingOrder: null,
                 charts: {}, // Store chart instances
                 viewMode: 'premium', // 'premium' (UNIFIED VIEW - DEFAULT)
-                showTrash: false // Toggle for deleted orders view
+                showTrash: false, // Toggle for deleted orders view
+                showHiddenInvoices: false, // Toggle for admin-hidden locked invoices
+                analyticsHub: {
+                    year: new Date().getFullYear(),
+                    month: new Date().getMonth() + 1, // 1-12 or 'all'
+                    chartMetric: 'units', // 'units' | 'revenue'
+                    activeTab: 'products' // 'products' | 'collections' | 'g4mg' | 'raw'
+                }
             },
 
             init: function () {
@@ -2011,6 +2264,7 @@
                     if (id === 'cart-section') this.renderCart();
                     if (id === 'dashboard-section') this.renderAnalytics();
                     if (id === 'settings-section') this.renderSettings();
+                    if (id === 'analytics-hub-section') this.renderAnalyticsHub();
                     if (id === 'financial-section') this.renderFinancials();
                     if (id === 'user-dashboard-section') this.renderUserDashboard();
                     if (id === 'invoice-section' && this.state.currentOrderId) this.renderInvoice(this.state.currentOrderId);
@@ -2331,10 +2585,13 @@
                     const sections = [];
                     if (role === 'admin') {
                         sections.push({ id: 'dashboard-section', label: 'Dashboard' });
+                        sections.push({ id: 'analytics-hub-section', label: '<i class="fas fa-chart-pie mr-1"></i>Analytics', extra: 'text-emerald-300 font-bold' });
                         sections.push({ id: 'financial-section', label: '<i class="fas fa-chart-line mr-1"></i>Financials', extra: 'text-yellow-300 font-bold' });
                         sections.push({ id: 'stock-section', label: 'Inventory' });
                         sections.push({ id: 'orders-section', label: 'Orders' });
                         sections.push({ id: 'settings-section', label: 'Settings' });
+                    } else {
+                        sections.push({ id: 'orders-section', label: 'Orders & Invoices' });
                     }
                     sections.push({ id: 'products-section', label: 'Shop' });
                     sections.push({ id: 'about-section', label: 'About' });
@@ -2635,31 +2892,36 @@
             runExport: function () {
                 const monthInput = document.getElementById('export-month').value; // yyyy-mm
                 const exportType = document.getElementById('export-type') ? document.getElementById('export-type').value : 'detailed';
-                // const userFilter = ... (Removed filter by role as per previous HTML edit comment)
+                const roleFilter = document.getElementById('export-role') ? document.getElementById('export-role').value : 'all';
+                const userFilter = document.getElementById('export-user-filter') ? document.getElementById('export-user-filter').value : 'all';
 
                 if (!monthInput) return alert("Please select a month.");
 
                 const [year, month] = monthInput.split('-');
 
-                // 1. Filter Orders (Month Only)
-                // Filter by RECEIVED orders only? Usually sales reports are for completed sales.
-                // But users might want pending. Let's stick to ALL orders matching date for now, or maybe only Approved/Received?
-                // Plan said "Sales Report". Sales usually implies Revenue. Revenue implies Received.
-                // However, existing logic filtered via date/user but didn't explicitly filter status.
-                // Let's filter by Status != Cancelled to be safe, or just dump everything and let them filter in Excel. 
-                // Let's filter date matching.
-
+                // Strictly export RECEIVED items only (exclude deleted, pending, approved-only, cancelled)
                 const filteredOrders = this.state.orders.filter(o => {
-                    const d = new Date(o.date);
+                    if (!this.isOrderReceived(o)) return false;
+                    const d = this.getOrderEffectiveDate(o);
                     const matchMonth = d.getFullYear() == year && (d.getMonth() + 1) == month;
-                    return matchMonth;
+                    if (!matchMonth) return false;
+
+                    if (roleFilter !== 'all') {
+                        const orderRole = this.resolveOrderCustomerRole(o);
+                        if (orderRole !== roleFilter) return false;
+                    }
+                    if (userFilter !== 'all') {
+                        const custEmail = o.customer && o.customer.email ? o.customer.email : '';
+                        if (custEmail !== userFilter) return false;
+                    }
+                    return true;
                 });
 
-                if (filteredOrders.length === 0) return alert(`No data found for ${monthInput}.`);
+                if (filteredOrders.length === 0) return alert(`No received sales data found for ${monthInput}.`);
 
                 let csvContent = "";
                 let filename = `Report_${exportType}_${monthInput}.csv`;
-                filteredOrders.sort((a, b) => new Date(a.date) - new Date(b.date));
+                filteredOrders.sort((a, b) => this.getOrderEffectiveDate(a) - this.getOrderEffectiveDate(b));
 
                 // --- 2. GENERATE CONTENT BASED ON TYPE ---
 
@@ -2697,9 +2959,9 @@
                     let grandTotal = 0;
                     filteredOrders.forEach(o => {
                         const id = o.orderId ? String(o.orderId).padStart(3, '0') : (o.docId ? o.docId.slice(0, 8).toUpperCase() : 'UNKNOWN');
-                        const date = new Date(o.date).toLocaleDateString();
+                        const date = this.getOrderEffectiveDate(o).toLocaleDateString();
                         const name = (o.customer.name || o.customer.email).replace(/"/g, '""');
-                        const status = o.status || 'Pending';
+                        const status = 'received';
                         const payment = o.paymentStatus || 'Unpaid';
 
                         // Items Summary: "Paracetamol (x2); Amoxil (x1)"
@@ -2718,13 +2980,13 @@
 
                     filteredOrders.forEach(o => {
                         const id = o.orderId ? String(o.orderId).padStart(3, '0') : (o.docId ? o.docId.slice(0, 8).toUpperCase() : 'UNKNOWN');
-                        const date = new Date(o.date).toLocaleDateString();
+                        const date = this.getOrderEffectiveDate(o).toLocaleDateString();
                         const name = (o.customer.name || o.customer.email).replace(/"/g, '""');
 
                         o.items.forEach(i => {
                             const lineTotal = i.qty * i.price;
                             grandTotal += lineTotal;
-                            csvContent += `${id},"${date}","${name}","${i.name.replace(/"/g, '""')}",${i.qty},${i.price},${lineTotal},${o.status}\n`;
+                            csvContent += `${id},"${date}","${name}","${i.name.replace(/"/g, '""')}",${i.qty},${i.price},${lineTotal},received\n`;
                         });
                     });
                     csvContent += `\n,,,,,,GRAND TOTAL: ${grandTotal.toFixed(2)},`;
@@ -3191,7 +3453,7 @@
 
                 // Metrics
                 // Use a single robust declaration for myOrders
-                const myOrders = this.state.orders.filter(o => o.customer && o.customer.email === userEmail)
+                const myOrders = this.state.orders.filter(o => !o.isDeleted && !o.isHiddenByAdmin && o.customer && (o.customer.email === userEmail || o.creatorEmail === userEmail))
                     .sort((a, b) => new Date(b.date) - new Date(a.date));
 
                 const totalSpent = myOrders.reduce((sum, o) => sum + o.total, 0);
@@ -3246,7 +3508,12 @@
                                 <td class="px-6 py-4">${order.items ? order.items.length : 0} Items</td>
                                 <td class="px-6 py-4 font-bold">₦${order.total.toLocaleString()}</td>
                                 <td class="px-6 py-4">${statusIcon}</td> 
-                                <td class="px-6 py-4 min-w-[200px]">${this.renderOrderStepper(order)}</td>
+                                <td class="px-6 py-4 min-w-[200px]">
+                                    ${this.renderOrderStepper(order)}
+                                    <button onclick="app.viewInvoice('${order.docId}')" class="mt-2 text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded hover:bg-blue-100 font-semibold">
+                                        <i class="fas fa-file-signature mr-1"></i>View / Sign Invoice
+                                    </button>
+                                </td>
                             `;
                             tbody.appendChild(tr);
                         });
@@ -3334,41 +3601,61 @@
                     if (mobileList) mobileList.style.display = '';
                 }
 
+                const role = this.state.currentUser.role;
+                const hiddenCount = this.state.orders.filter(o => !o.isDeleted && o.isHiddenByAdmin === true).length;
+
+                // Update Hidden Audit Toggle Button
+                const hiddenBtn = document.getElementById('btn-toggle-hidden-invoices');
+                if (hiddenBtn) {
+                    if (role === 'admin') {
+                        hiddenBtn.classList.remove('hidden');
+                        if (this.state.showHiddenInvoices) {
+                            hiddenBtn.innerHTML = `<i class="fas fa-arrow-left mr-1"></i> Back to Active Orders`;
+                            hiddenBtn.className = "bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2";
+                        } else {
+                            hiddenBtn.innerHTML = `<i class="fas fa-eye-slash mr-1"></i> Hidden Audit (<span id="hidden-invoices-count">${hiddenCount}</span>)`;
+                            hiddenBtn.className = "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2";
+                        }
+                    } else {
+                        hiddenBtn.classList.add('hidden');
+                    }
+                }
+
                 // Update Trash Toggle Button
                 const trashBtn = document.getElementById('btn-toggle-trash');
                 if (trashBtn) {
-                    if (this.state.showTrash) {
-                        trashBtn.innerHTML = '<i class="fas fa-arrow-left mr-1"></i> Back to Orders';
-                        trashBtn.className = 'bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2';
-                    } else {
-                        trashBtn.innerHTML = '<i class="fas fa-trash-restore mr-1"></i> View Trash';
-                        trashBtn.className = 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2';
-                    }
-                    // Only show trash toggle to admins
-                    if (this.state.currentUser && this.state.currentUser.role === 'admin') {
+                    if (role === 'admin') {
                         trashBtn.classList.remove('hidden');
+                        if (this.state.showTrash) {
+                            trashBtn.innerHTML = '<i class="fas fa-arrow-left mr-1"></i> Back to Active Orders';
+                            trashBtn.className = "bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2";
+                        } else {
+                            trashBtn.innerHTML = '<i class="fas fa-trash-restore mr-1"></i> View Trash';
+                            trashBtn.className = "bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2 rounded text-sm font-bold shadow flex items-center gap-2";
+                        }
                     } else {
                         trashBtn.classList.add('hidden');
                     }
                 }
 
-                const role = this.state.currentUser.role;
                 let ordersToShow = [];
 
                 // 1. Role-Based Access Control
                 if (role === 'admin') {
                     ordersToShow = this.state.orders;
                 } else if (role === 'staff') {
-                    ordersToShow = this.state.orders.filter(o => o.creatorEmail === this.state.currentUser.email || o.customer.email === this.state.currentUser.email);
+                    ordersToShow = this.state.orders.filter(o => !o.isHiddenByAdmin && (o.creatorEmail === this.state.currentUser.email || o.customer.email === this.state.currentUser.email));
                 } else {
-                    ordersToShow = this.state.orders.filter(o => o.customer.email === this.state.currentUser.email);
+                    ordersToShow = this.state.orders.filter(o => !o.isHiddenByAdmin && (o.customer.email === this.state.currentUser.email || o.creatorEmail === this.state.currentUser.email));
                 }
 
-                // 2. Soft Delete Filter: Show deleted or active orders based on trash toggle
-                if (this.state.showTrash) {
+                // 2. Soft Delete & Admin Hidden Audit Filter
+                if (role === 'admin' && this.state.showTrash) {
                     ordersToShow = ordersToShow.filter(o => o.isDeleted === true);
+                } else if (role === 'admin' && this.state.showHiddenInvoices) {
+                    ordersToShow = ordersToShow.filter(o => !o.isDeleted && o.isHiddenByAdmin === true);
                 } else {
-                    ordersToShow = ordersToShow.filter(o => !o.isDeleted);
+                    ordersToShow = ordersToShow.filter(o => !o.isDeleted && !o.isHiddenByAdmin);
                 }
 
                 // 3. Admin Staff Filter
@@ -3400,15 +3687,28 @@
                 ordersToShow.forEach(order => {
                     // Status HTML
                     let statusHtml = '';
+                    const sigs = order.signatures || {};
+                    const hasStaffSig = !!(sigs.staff && sigs.staff.dataUrl);
+                    const hasCustSig = !!(sigs.customer && sigs.customer.dataUrl);
+                    let sigBadges = '';
+                    if (hasStaffSig || hasCustSig || order.isLocked || order.isHiddenByAdmin) {
+                        sigBadges = '<div class="flex flex-wrap gap-1 mt-1">';
+                        if (hasStaffSig) sigBadges += '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Staff Signed</span>';
+                        if (hasCustSig) sigBadges += '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800">Client Signed</span>';
+                        if (order.isLocked) sigBadges += '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-white"><i class="fas fa-lock mr-0.5"></i>Locked</span>';
+                        if (order.isHiddenByAdmin) sigBadges += '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800"><i class="fas fa-eye-slash mr-0.5"></i>Hidden</span>';
+                        sigBadges += '</div>';
+                    }
+
                     if (order.isDeleted) {
                         statusHtml = '<span class="px-2 py-1 rounded text-xs bg-red-100 text-red-800 text-center">Deleted</span>';
                     } else if (!order.isApproved && !order.isReceived) {
-                        statusHtml = '<span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-800 text-center">Pending</span>';
+                        statusHtml = '<div class="flex flex-col gap-1 items-start w-full"><span class="px-2 py-1 rounded text-xs bg-yellow-100 text-yellow-800 text-center">Pending</span>' + sigBadges + '</div>';
                     } else {
                         statusHtml = '<div class="flex flex-col gap-1 items-start w-full">';
                         if (order.isApproved) statusHtml += '<span class="px-2 py-1 rounded text-xs bg-green-100 text-green-800 text-center w-full mb-1">Approved</span>';
                         if (order.isReceived) statusHtml += '<span class="px-2 py-1 rounded text-xs bg-purple-100 text-purple-800 text-center w-full">Received</span>';
-                        statusHtml += '</div>';
+                        statusHtml += sigBadges + '</div>';
                     }
 
                     // Action Buttons (Improved Spacing)
@@ -3422,9 +3722,16 @@
                         actions = `<div class="flex flex-col gap-3 w-full">`;
                         actions += `<button onclick="app.viewInvoice('${order.docId}')" class="text-xs bg-blue-50 text-blue-600 border border-blue-200 px-3 py-2 rounded-lg hover:bg-blue-100 transition font-medium">View Invoice</button>`;
                         if (role === 'admin') {
-                            actions += `<button onclick="app.openEditModal('${order.docId}')" class="text-xs bg-amber-50 text-amber-600 border border-amber-200 px-3 py-2 rounded-lg hover:bg-amber-100 transition font-medium">Edit Qty</button>`;
-                            if (!order.isReceived) actions += `<button onclick="app.receiveOrder('${order.docId}')" class="text-xs bg-purple-50 text-purple-600 border border-purple-200 px-3 py-2 rounded-lg hover:bg-purple-100 transition font-medium">Receive</button>`;
-                            if (!order.isApproved) actions += `<button onclick="app.approveOrder('${order.docId}')" class="text-xs bg-green-50 text-green-600 border border-green-200 px-3 py-2 rounded-lg hover:bg-green-100 transition font-medium">Approve</button>`;
+                            if (!order.isLocked) {
+                                actions += `<button onclick="app.openEditModal('${order.docId}')" class="text-xs bg-amber-50 text-amber-600 border border-amber-200 px-3 py-2 rounded-lg hover:bg-amber-100 transition font-medium">Edit Order</button>`;
+                            }
+                            if (!order.isReceived && !order.isLocked) actions += `<button onclick="app.receiveOrder('${order.docId}')" class="text-xs bg-purple-50 text-purple-600 border border-purple-200 px-3 py-2 rounded-lg hover:bg-purple-100 transition font-medium">Receive</button>`;
+                            if (!order.isApproved && !order.isLocked) actions += `<button onclick="app.approveOrder('${order.docId}')" class="text-xs bg-green-50 text-green-600 border border-green-200 px-3 py-2 rounded-lg hover:bg-green-100 transition font-medium">Approve</button>`;
+                            if (order.isHiddenByAdmin) {
+                                actions += `<button onclick="app.toggleInvoiceHidden('${order.docId}', false)" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-2 rounded-lg hover:bg-emerald-100 transition font-bold"><i class="fas fa-eye mr-1"></i>Unhide</button>`;
+                            } else if (order.isLocked) {
+                                actions += `<button onclick="app.toggleInvoiceHidden('${order.docId}', true)" class="text-xs bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-200 transition font-bold"><i class="fas fa-eye-slash mr-1"></i>Make Invisible</button>`;
+                            }
                             // Visual separator before Delete
                             actions += `<div class="border-t border-gray-200 my-1"></div>`;
                             actions += `<button onclick="app.deleteOrder('${order.docId}')" class="text-xs bg-red-50 text-red-600 border-2 border-red-300 px-3 py-2 rounded-lg hover:bg-red-100 transition font-bold"><i class="fas fa-trash mr-1"></i>Delete</button>`;
@@ -3971,6 +4278,12 @@
             },
             removeFromCart: function (index) { this.state.cart.splice(index, 1); this.saveCart(); this.renderCart(); this.updateCartCount(); },
             viewInvoice: function (orderId) {
+                const order = this.state.orders.find(o => o.id == orderId || o.docId == orderId);
+                const role = this.state.currentUser ? this.state.currentUser.role : 'guest';
+                if (order && order.isHiddenByAdmin && role !== 'admin') {
+                    alert("This invoice has been locked and archived by Admin.");
+                    return this.showSection('orders-section');
+                }
                 // Save ID & Navigate
                 this.state.currentOrderId = orderId;
                 this.showSection('invoice-section');
@@ -3983,6 +4296,26 @@
                 // Find by ID (number or string)
                 const order = this.state.orders.find(o => o.id == orderId || o.docId == orderId); // Support both
                 if (!order) return;
+                const role = this.state.currentUser ? this.state.currentUser.role : 'guest';
+                if (order.isHiddenByAdmin && role !== 'admin') {
+                    return this.showSection('orders-section');
+                }
+
+                const banner = document.getElementById('inv-lock-banner');
+                if (banner) {
+                    if (order.isLocked || order.isHiddenByAdmin) {
+                        banner.classList.remove('hidden');
+                        banner.className = "mb-4 p-3 rounded-lg border text-xs font-bold flex flex-wrap items-center justify-between gap-2 " +
+                            (order.isHiddenByAdmin ? "bg-amber-50 border-amber-300 text-amber-900" : "bg-slate-100 border-slate-300 text-slate-800");
+                        let bText = '';
+                        if (order.isLocked) bText += '<span class="mr-3"><i class="fas fa-lock mr-1"></i>INVOICE LOCKED (Edits &amp; Re-signing Disabled)</span>';
+                        if (order.isHiddenByAdmin) bText += '<span><i class="fas fa-eye-slash mr-1"></i>INVISIBLE TO STAFF &amp; WHOLESALE (ADMIN AUDIT VIEW)</span>';
+                        banner.innerHTML = `<div>${bText}</div>`;
+                    } else {
+                        banner.classList.add('hidden');
+                        banner.innerHTML = '';
+                    }
+                }
 
                 document.getElementById('inv-number').innerText = '#' + (order.orderId ? String(order.orderId).padStart(3, '0') : (order.docId ? order.docId.slice(0, 8) : '---'));
                 document.getElementById('inv-date').innerText = new Date(order.date).toLocaleDateString();
@@ -3998,36 +4331,44 @@
                     tbody.innerHTML += `<tr class="border-b"><td class="text-left py-1 px-2 text-[11px] leading-tight">${item.name}</td><td class="text-center py-1 px-2">${item.qty}</td><td class="text-right py-1 px-2">₦${item.price.toLocaleString()}</td><td class="text-right py-1 px-2">₦${(item.price * item.qty).toLocaleString()}</td></tr>`;
                 });
 
+                this.renderInvoiceSignatures(order);
+
                 // --- ADMIN ACTIONS IN INVOICE ---
                 const actionContainer = document.querySelector('#invoice-section .no-print');
                 if (actionContainer) {
                     let buttonsHtml = `
-                        <button onclick="app.printSection('invoice')" class="w-full sm:w-auto bg-primary-800 text-white px-6 py-3 rounded font-bold shadow hover:bg-primary-900 transition flex justify-center items-center"><i class="fas fa-print mr-2"></i> Print Invoice</button>
-                        <button onclick="app.showSection('orders-section')" class="w-full sm:w-auto bg-gray-500 text-white px-6 py-3 rounded font-bold shadow hover:bg-gray-600 transition flex justify-center items-center">Back</button>
+                        <button onclick="app.printSection('invoice')" class="w-full sm:w-auto bg-primary-800 text-white px-5 py-2.5 rounded font-bold shadow hover:bg-primary-900 transition flex justify-center items-center text-xs sm:text-sm"><i class="fas fa-print mr-2"></i> Print Invoice</button>
+                        <button onclick="app.showSection('orders-section')" class="w-full sm:w-auto bg-gray-500 text-white px-5 py-2.5 rounded font-bold shadow hover:bg-gray-600 transition flex justify-center items-center text-xs sm:text-sm">Back</button>
                     `;
 
                     if (this.state.currentUser && this.state.currentUser.role === 'admin') {
-                        // Workflow Buttons
                         const status = order.status || 'Pending';
 
-                        if (status === 'Pending') {
-                            buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Processing')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded ml-2 shadow font-bold">Mark Processing</button>`;
-                        }
-                        if (status === 'Processing') {
-                            buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Shipped')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded ml-2 shadow font-bold">Mark Shipped</button>`;
-                        }
-                        if (status === 'Shipped') {
-                            buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Delivered')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded ml-2 shadow font-bold">Mark Delivered</button>`;
-                        }
-
-                        // Always allow cancel if not delivered or cancelled
-                        if (status !== 'Delivered' && status !== 'Cancelled') {
-                            buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded ml-2 shadow font-bold">Cancel Order</button>`;
-                        }
-
-                        // Legacy Receive Button for Compatibility (Optional)
-                        if (status === 'Delivered' && !order.isReceived) {
-                            buttonsHtml += `<button onclick="app.receiveOrder('${order.docId}')" class="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded ml-2 shadow font-bold">Confirm Payment/Receive</button>`;
+                        if (!order.isLocked) {
+                            if (status === 'Pending') {
+                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Processing')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm">Mark Processing</button>`;
+                            }
+                            if (status === 'Processing') {
+                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Shipped')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm">Mark Shipped</button>`;
+                            }
+                            if (status === 'Shipped') {
+                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Delivered')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm">Mark Delivered</button>`;
+                            }
+                            if (status !== 'Delivered' && status !== 'Cancelled') {
+                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm">Cancel Order</button>`;
+                            }
+                            if (status === 'Delivered' && !order.isReceived) {
+                                buttonsHtml += `<button onclick="app.receiveOrder('${order.docId}')" class="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm">Confirm Payment/Receive</button>`;
+                            }
+                            buttonsHtml += `<button onclick="app.toggleInvoiceLock('${order.docId}', true)" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm"><i class="fas fa-lock mr-1"></i>Lock Invoice</button>`;
+                            buttonsHtml += `<button onclick="app.lockAndHideInvoice('${order.docId}')" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm"><i class="fas fa-eye-slash mr-1"></i>Lock &amp; Make Invisible</button>`;
+                        } else {
+                            buttonsHtml += `<button onclick="app.toggleInvoiceLock('${order.docId}', false)" class="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm"><i class="fas fa-unlock mr-1"></i>Unlock</button>`;
+                            if (!order.isHiddenByAdmin) {
+                                buttonsHtml += `<button onclick="app.toggleInvoiceHidden('${order.docId}', true)" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm"><i class="fas fa-eye-slash mr-1"></i>Make Invisible</button>`;
+                            } else {
+                                buttonsHtml += `<button onclick="app.toggleInvoiceHidden('${order.docId}', false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded shadow font-bold text-xs sm:text-sm"><i class="fas fa-eye mr-1"></i>Restore Visibility</button>`;
+                            }
                         }
                     }
 
@@ -4309,6 +4650,13 @@
 
             toggleTrash: function () {
                 this.state.showTrash = !this.state.showTrash;
+                if (this.state.showTrash) this.state.showHiddenInvoices = false;
+                this.renderOrders();
+            },
+
+            toggleHiddenInvoices: function () {
+                this.state.showHiddenInvoices = !this.state.showHiddenInvoices;
+                if (this.state.showHiddenInvoices) this.state.showTrash = false;
                 this.renderOrders();
             },
 
@@ -4348,19 +4696,83 @@
                 }
             },
 
+            resolveOrderCustomerRole: function (order) {
+                if (!order) return 'staff';
+                const custEmail = order.customer && order.customer.email ? order.customer.email.toLowerCase() : '';
+                const customerUser = this.state.usersList && custEmail
+                    ? this.state.usersList.find(u => (u.email || '').toLowerCase() === custEmail)
+                    : null;
+                if (customerUser && customerUser.role) return customerUser.role;
+                if (order.creatorRole === 'wholesale' || order.creatorRole === 'staff') return order.creatorRole;
+                const grp = this.getCollectionGroup(order.customer ? order.customer.name : '');
+                return grp === 'G4MG' ? 'wholesale' : 'staff';
+            },
+
             openEditModal: function (orderId) {
                 const order = this.state.orders.find(o => o.docId === orderId);
+                if (!order) return;
+                if (order.isLocked) {
+                    return alert("This invoice is LOCKED. Unlock it from the invoice view before editing.");
+                }
                 this.state.editingOrder = JSON.parse(JSON.stringify(order)); // Deep copy
                 
                 // Populate product dropdown
                 const select = document.getElementById('edit-add-product-select');
                 select.innerHTML = '<option value="">Select a product...</option>';
                 this.state.products.forEach(p => {
-                    select.innerHTML += `<option value="${p.id}">${p.name} - ${p.category}</option>`;
+                    select.innerHTML += `<option value="${p.id}">${p.name} (Staff: ₦${Number(p.priceStaff||0).toLocaleString()} | Wholesale: ₦${Number(p.priceWholesale||0).toLocaleString()})</option>`;
                 });
+
+                // Default tier based on customer role
+                const tierSelect = document.getElementById('edit-add-price-tier');
+                const priceInput = document.getElementById('edit-add-product-price');
+                if (tierSelect) {
+                    tierSelect.value = this.resolveOrderCustomerRole(order) === 'wholesale' ? 'wholesale' : 'staff';
+                }
+                if (priceInput) priceInput.value = '';
+                document.getElementById('edit-add-product-qty').value = '1';
                 
                 this.renderEditOrderItems();
                 document.getElementById('edit-modal').classList.remove('hidden');
+            },
+
+            onEditAddProductChange: function () {
+                const prodId = document.getElementById('edit-add-product-select').value;
+                const tierSelect = document.getElementById('edit-add-price-tier');
+                const priceInput = document.getElementById('edit-add-product-price');
+                const product = this.state.products.find(p => p.id == prodId);
+                if (!product) {
+                    if (priceInput) priceInput.value = '';
+                    return;
+                }
+                if (tierSelect && tierSelect.value === 'custom') {
+                    tierSelect.value = this.resolveOrderCustomerRole(this.state.editingOrder) === 'wholesale' ? 'wholesale' : 'staff';
+                }
+                const tier = tierSelect ? tierSelect.value : 'staff';
+                if (priceInput) {
+                    priceInput.value = tier === 'wholesale' ? (product.priceWholesale ?? product.priceStaff ?? 0) : (product.priceStaff ?? 0);
+                }
+            },
+
+            onEditPriceTierChange: function () {
+                const prodId = document.getElementById('edit-add-product-select').value;
+                const tier = document.getElementById('edit-add-price-tier').value;
+                const priceInput = document.getElementById('edit-add-product-price');
+                const product = this.state.products.find(p => p.id == prodId);
+                if (!product || !priceInput) return;
+                if (tier === 'staff') priceInput.value = product.priceStaff ?? 0;
+                else if (tier === 'wholesale') priceInput.value = product.priceWholesale ?? product.priceStaff ?? 0;
+            },
+
+            onEditCustomPriceInput: function () {
+                const prodId = document.getElementById('edit-add-product-select').value;
+                const tierSelect = document.getElementById('edit-add-price-tier');
+                const priceVal = parseFloat(document.getElementById('edit-add-product-price').value);
+                const product = this.state.products.find(p => p.id == prodId);
+                if (!tierSelect || !product || isNaN(priceVal)) return;
+                if (priceVal === Number(product.priceStaff)) tierSelect.value = 'staff';
+                else if (priceVal === Number(product.priceWholesale)) tierSelect.value = 'wholesale';
+                else tierSelect.value = 'custom';
             },
             
             renderEditOrderItems: function() {
@@ -4372,15 +4784,25 @@
                         <div class="flex justify-between items-start">
                             <div>
                                 <div class="font-bold text-sm text-gray-800">${item.name}</div>
-                                <div class="text-xs text-gray-500 font-medium">Unit Price: ₦${item.price}</div>
+                                <div class="text-xs text-gray-500 font-medium">Line Total: ₦${((Number(item.price)||0) * (Number(item.qty)||0)).toLocaleString()}</div>
                             </div>
                             <button onclick="app.deleteEditOrderItem(${index})" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 p-1.5 rounded transition" title="Delete from order">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
-                        <div class="flex justify-between items-center mt-1">
-                            <label class="text-xs font-bold text-gray-600">Quantity:</label>
-                            <input type="number" id="edit-qty-${index}" value="${item.qty}" min="1" onchange="app.state.editingOrder.items[${index}].qty = parseInt(this.value) || 1" class="w-20 border rounded p-1.5 text-center text-sm font-bold focus:ring-primary-800 outline-none">
+                        <div class="grid grid-cols-2 gap-2 mt-1">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Unit Price (₦)</label>
+                                <input type="number" id="edit-price-${index}" value="${item.price}" min="0" step="any"
+                                    onchange="app.state.editingOrder.items[${index}].price = Math.max(0, parseFloat(this.value) || 0); app.renderEditOrderItems();"
+                                    class="w-full border rounded p-1.5 text-center text-sm font-bold text-primary-800 focus:ring-primary-800 outline-none bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-0.5">Quantity</label>
+                                <input type="number" id="edit-qty-${index}" value="${item.qty}" min="1"
+                                    onchange="app.state.editingOrder.items[${index}].qty = Math.max(1, parseInt(this.value) || 1); app.renderEditOrderItems();"
+                                    class="w-full border rounded p-1.5 text-center text-sm font-bold focus:ring-primary-800 outline-none bg-white">
+                            </div>
                         </div>
                     </div>`;
                 });
@@ -4396,6 +4818,8 @@
             addEditOrderProduct: function() {
                 const select = document.getElementById('edit-add-product-select');
                 const qtyInput = document.getElementById('edit-add-product-qty');
+                const priceInput = document.getElementById('edit-add-product-price');
+                const tierSelect = document.getElementById('edit-add-price-tier');
                 const prodId = select.value;
                 const qty = parseInt(qtyInput.value) || 1;
                 
@@ -4404,18 +4828,17 @@
                 const product = this.state.products.find(p => p.id == prodId);
                 if(!product) return alert("Error: Product not found. Please refresh the page.");
 
-                // Determine price based on customer role (default to retail if not wholesale)
-                // Need to fetch customer role from users collection or assume based on previous items if needed
-                // For safety, we check if the customer has "wholesale" role in our users list
-                let price = product.priceStaff;
-                const custEmail = this.state.editingOrder.customer ? this.state.editingOrder.customer.email : null;
-                const customerUser = this.state.usersList && custEmail ? this.state.usersList.find(u => u.email === custEmail) : null;
-                if (customerUser && customerUser.role === 'wholesale') {
-                    price = product.priceWholesale;
+                let price = priceInput ? parseFloat(priceInput.value) : NaN;
+                if (isNaN(price) || price < 0) {
+                    const tier = tierSelect ? tierSelect.value : 'staff';
+                    price = tier === 'wholesale' ? Number(product.priceWholesale) : Number(product.priceStaff);
+                }
+                if (isNaN(price) || price < 0) {
+                    return alert("Please enter a valid Unit Price.");
                 }
 
-                // Check if already in order
-                const existingIndex = this.state.editingOrder.items.findIndex(i => i.id === product.id);
+                // Merge only if same product AND same unit price
+                const existingIndex = this.state.editingOrder.items.findIndex(i => i.id == product.id && Number(i.price) === Number(price));
                 if (existingIndex > -1) {
                     this.state.editingOrder.items[existingIndex].qty += qty;
                 } else {
@@ -4433,38 +4856,40 @@
                 // Reset inputs
                 select.value = '';
                 qtyInput.value = '1';
+                if (priceInput) priceInput.value = '';
             },
 
             saveOrderEdits: function () {
                 const oldOrder = this.state.orders.find(o => o.docId === this.state.editingOrder.docId);
+                if (!oldOrder) return;
+                if (oldOrder.isLocked) return alert("This invoice is LOCKED and cannot be edited.");
                 const batch = db.batch();
                 let newTotal = 0;
                 
                 // Track stock changes
                 const stockAdjustments = {}; // { docId: delta }
 
-                // 1. If order was already received, we need to completely refund old stock, then deduct new stock.
-                // Or we can just calculate the delta for each product.
+                // 1. If order was already received, refund old stock then deduct new stock.
                 if (oldOrder.isReceived) {
-                    // + Refund old items
                     oldOrder.items.forEach(oldItem => {
-                        const prod = this.state.products.find(p => p.id === oldItem.id);
+                        const prod = this.state.products.find(p => p.id == oldItem.id);
                         if(prod) {
-                            stockAdjustments[prod.docId] = (stockAdjustments[prod.docId] || 0) + oldItem.qty;
+                            stockAdjustments[prod.docId] = (stockAdjustments[prod.docId] || 0) + (Number(oldItem.qty) || 0);
                         }
                     });
                     
-                    // - Deduct new items
                     this.state.editingOrder.items.forEach(newItem => {
-                        const prod = this.state.products.find(p => p.id === newItem.id);
+                        const prod = this.state.products.find(p => p.id == newItem.id);
                         if(prod) {
-                            stockAdjustments[prod.docId] = (stockAdjustments[prod.docId] || 0) - newItem.qty;
+                            stockAdjustments[prod.docId] = (stockAdjustments[prod.docId] || 0) - (Number(newItem.qty) || 0);
                         }
                     });
                 }
 
                 // 2. Calculate New Total
                 this.state.editingOrder.items.forEach(item => {
+                    item.price = Number(item.price) || 0;
+                    item.qty = Number(item.qty) || 1;
                     newTotal += (item.price * item.qty);
                 });
 
@@ -4510,7 +4935,7 @@
                 // type: 'invoice' or 'financial'
 
                 // 1. Clean up potential previous print classes safely (preserve Tailwind classes)
-                document.body.classList.remove('print-invoice', 'print-financial');
+                document.body.classList.remove('print-invoice', 'print-financial', 'print-analytics');
 
                 // 2. Add specific print class
                 document.body.classList.add('print-' + type);
@@ -4870,6 +5295,1359 @@
                     console.error('Delete receipt error:', err);
                     alert('Error deleting receipt: ' + err.message);
                 });
+            },
+            // ==========================================
+            // ✅ ANALYTICS HUB & DATA REFERENCE ENGINE
+            // ==========================================
+            CORE_ITEMS_ORDER: [
+                'valvas 10', 'valvas 5', 'labet tabs', 'labet inj', 'synergo', 'spirocard',
+                'brimo', 'sodicrom', 'civodex', 'pregabalin', 'bupiheavy', 'linajen',
+                'impregnil', 'linajen m 500', 'linajen m 1000', 'ValvasHCT 10/160/12.5',
+                'ValvasHCT 10/160/25', 'XYVIDA', 'PROGERIX', 'LBAC', 'P-CABAN',
+                'PROPOFOL', 'Clozotic ear drop'
+            ],
+
+            CORE_G4MG_ACCOUNTS: [
+                'Hmedix Wholesale', 'Newhealth Pharmacy', 'Klen Pharmaceutical',
+                'Skylark Pharmacy', 'Phil Pharmacy', 'Reprocare'
+            ],
+
+            isOrderReceived: function (o) {
+                return Boolean(o && !o.isDeleted && (o.isReceived === true || String(o.status || '').toLowerCase() === 'received'));
+            },
+
+            getOrderEffectiveDate: function (o) {
+                const raw = (o && (o.receivedDate || o.date)) ? (o.receivedDate || o.date) : new Date().toISOString();
+                const d = new Date(raw);
+                return isNaN(d.getTime()) ? new Date() : d;
+            },
+
+            getCollectionGroup: function (customerName) {
+                const n = String(customerName || '').trim().toLowerCase();
+                if (n.includes('clem')) return 'Clem';
+                if (n.includes('okafor') || n.includes('peter')) return 'Peter';
+                if (n.includes('amos')) return 'Amos';
+                return 'G4MG';
+            },
+
+            getStandardizedItemName: function (rawName) {
+                const clean = String(rawName || '').trim();
+                const key = clean.toLowerCase();
+                const map = {
+                    'valvas 10/160': 'valvas 10',
+                    'valvas 5/160': 'valvas 5',
+                    'labet 200 tablet': 'labet tabs',
+                    'labet -50 injection': 'labet inj',
+                    'synergo tabs': 'synergo',
+                    'spirocard 25': 'spirocard',
+                    'brimo eye drop': 'brimo',
+                    'sodicrom eye drop': 'sodicrom',
+                    'civodex eye/ear drops': 'civodex',
+                    'pregabalin 75mg': 'pregabalin',
+                    'bupi heavy injection': 'bupiheavy',
+                    'linagen': 'linajen',
+                    'impregnil tabs': 'impregnil',
+                    'linajen-m 2.5/500': 'linajen m 500',
+                    'linajen-m 2.5/1000': 'linajen m 1000',
+                    'valvas 10/160/12.5mg': 'ValvasHCT 10/160/12.5',
+                    'valvas 10/160/25mg': 'ValvasHCT 10/160/25',
+                    'xyvida 50mg': 'XYVIDA',
+                    'progerix': 'PROGERIX',
+                    'lbac 500': 'LBAC',
+                    'p-caban': 'P-CABAN',
+                    'propofol': 'PROPOFOL',
+                    'clozotic ear drop': 'Clozotic ear drop'
+                };
+                if (map[key]) return map[key];
+                // Fuzzy fallbacks if product name slightly edited
+                if (key.includes('valvas') && key.includes('12.5')) return 'ValvasHCT 10/160/12.5';
+                if (key.includes('valvas') && key.includes('25')) return 'ValvasHCT 10/160/25';
+                if (key.includes('valvas') && key.includes('10/160')) return 'valvas 10';
+                if (key.includes('valvas') && key.includes('5/160')) return 'valvas 5';
+                if (key.includes('labet') && key.includes('inj')) return 'labet inj';
+                if (key.includes('labet') && (key.includes('200') || key.includes('tab'))) return 'labet tabs';
+                if (key.includes('linajen') && key.includes('500')) return 'linajen m 500';
+                if (key.includes('linajen') && key.includes('1000')) return 'linajen m 1000';
+                if (key.includes('linagen') || key === 'linajen') return 'linajen';
+                if (key.includes('pregabalin')) return 'pregabalin';
+                if (key.includes('clozotic')) return 'Clozotic ear drop';
+                return clean || 'Unknown Item';
+            },
+
+            setAnalyticsYear: function (yr) {
+                this.state.analyticsHub.year = parseInt(yr) || new Date().getFullYear();
+                this.renderAnalyticsHub();
+            },
+
+            setAnalyticsMonth: function (m) {
+                this.state.analyticsHub.month = m === 'all' ? 'all' : parseInt(m);
+                this.renderAnalyticsHub();
+            },
+
+            setAnalyticsChartMetric: function (metric) {
+                this.state.analyticsHub.chartMetric = metric;
+                const uBtn = document.getElementById('ah-metric-units-btn');
+                const rBtn = document.getElementById('ah-metric-rev-btn');
+                if (uBtn && rBtn) {
+                    uBtn.className = metric === 'units' ? 'px-2.5 py-1 rounded-md bg-white shadow text-primary-800' : 'px-2.5 py-1 rounded-md text-gray-600';
+                    rBtn.className = metric === 'revenue' ? 'px-2.5 py-1 rounded-md bg-white shadow text-primary-800' : 'px-2.5 py-1 rounded-md text-gray-600';
+                }
+                this.renderAnalyticsHub();
+            },
+
+            setAnalyticsWorkbookTab: function (tab) {
+                this.state.analyticsHub.activeTab = tab;
+                ['products', 'collections', 'g4mg', 'raw'].forEach(t => {
+                    const btn = document.getElementById('ah-tab-btn-' + t);
+                    if (btn) {
+                        btn.className = t === tab
+                            ? 'ah-tab-btn px-4 py-2.5 text-xs md:text-sm font-bold rounded-t-lg border border-b-0 bg-white text-primary-800'
+                            : 'ah-tab-btn px-4 py-2.5 text-xs md:text-sm font-bold rounded-t-lg text-gray-600 hover:text-gray-900';
+                    }
+                });
+                this.renderAnalyticsWorkbookTable();
+            },
+
+            resetAnalyticsFilters: function () {
+                const now = new Date();
+                this.state.analyticsHub.year = now.getFullYear();
+                this.state.analyticsHub.month = now.getMonth() + 1;
+                const gf = document.getElementById('ah-group-filter');
+                const af = document.getElementById('ah-account-filter');
+                const pf = document.getElementById('ah-product-filter');
+                const sf = document.getElementById('ah-table-search');
+                if (gf) gf.value = 'all';
+                if (af) af.value = 'all';
+                if (pf) pf.value = 'all';
+                if (sf) sf.value = '';
+                this.renderAnalyticsHub();
+            },
+
+            buildAnalyticsDataset: function (year, month, opts = {}) {
+                const groupFilter = opts.groupFilter || 'all';
+                const accountFilter = opts.accountFilter || 'all';
+                const productFilter = opts.productFilter || 'all';
+
+                const receivedOrdersAll = this.state.orders.filter(o => this.isOrderReceived(o));
+                const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+                // Monthly summary across all 12 months for selected year (respecting group/account/product slicers)
+                const monthlyTrend = Array.from({ length: 12 }, (_, idx) => ({
+                    month: idx + 1,
+                    label: shortMonths[idx],
+                    fullName: monthNames[idx],
+                    units: 0,
+                    revenue: 0,
+                    orderIds: new Set()
+                }));
+
+                const periodRows = [];
+                const prevPeriodRows = [];
+                const prevYear = month === 1 ? year - 1 : year;
+                const prevMonth = month === 'all' ? null : (month === 1 ? 12 : month - 1);
+
+                const availableAccounts = new Set();
+                const availableProducts = new Set(this.CORE_ITEMS_ORDER);
+                this.state.products.forEach(p => availableProducts.add(this.getStandardizedItemName(p.name)));
+
+                receivedOrdersAll.forEach(o => {
+                    const d = this.getOrderEffectiveDate(o);
+                    const oy = d.getFullYear();
+                    const om = d.getMonth() + 1;
+                    const custName = (o.customer && o.customer.name) ? o.customer.name.trim() : 'Unknown Customer';
+                    const colGroup = this.getCollectionGroup(custName);
+                    const orderIdStr = o.orderId ? String(o.orderId) : (o.docId ? o.docId.slice(0, 6).toUpperCase() : '---');
+
+                    if (oy === year) availableAccounts.add(custName);
+
+                    (o.items || []).forEach(item => {
+                        const qty = Number(item.qty) || 0;
+                        const price = Number(item.price) || 0;
+                        const lineTotal = qty * price;
+                        const stdItem = this.getStandardizedItemName(item.name);
+                        availableProducts.add(stdItem);
+
+                        if (groupFilter !== 'all' && colGroup !== groupFilter) return;
+                        if (accountFilter !== 'all' && custName !== accountFilter) return;
+                        if (productFilter !== 'all' && stdItem !== productFilter) return;
+
+                        if (oy === year) {
+                            monthlyTrend[om - 1].units += qty;
+                            monthlyTrend[om - 1].revenue += lineTotal;
+                            monthlyTrend[om - 1].orderIds.add(o.docId || orderIdStr);
+                        }
+
+                        const rowObj = {
+                            orderId: orderIdStr,
+                            docId: o.docId,
+                            dateObj: d,
+                            dateStr: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                            customerName: custName,
+                            productName: item.name,
+                            qty: qty,
+                            unitPrice: price,
+                            lineTotal: lineTotal,
+                            status: 'received',
+                            standardizedItem: stdItem,
+                            collectionGroup: colGroup
+                        };
+
+                        if (oy === year && (month === 'all' || om === month)) {
+                            periodRows.push(rowObj);
+                        } else if (prevMonth && oy === prevYear && om === prevMonth) {
+                            prevPeriodRows.push(rowObj);
+                        }
+                    });
+                });
+
+                periodRows.sort((a, b) => a.dateObj - b.dateObj || (parseInt(a.orderId) || 0) - (parseInt(b.orderId) || 0));
+
+                // Ordered master list of standardized items
+                const itemList = [...this.CORE_ITEMS_ORDER];
+                availableProducts.forEach(s => {
+                    if (!itemList.includes(s)) itemList.push(s);
+                });
+
+                // G4MG Component Accounts list (preserve core 6 first, then any extra G4MG accounts active in period)
+                const g4mgAccountsSet = new Set(this.CORE_G4MG_ACCOUNTS);
+                periodRows.forEach(r => {
+                    if (r.collectionGroup === 'G4MG') g4mgAccountsSet.add(r.customerName);
+                });
+                const g4mgAccounts = Array.from(g4mgAccountsSet);
+
+                // Build Collections Matrix, G4MG Matrix, Previous Period Map, Account Totals
+                const collectionsMap = {};
+                const g4mgMap = {};
+                const prodStats = {};
+                const prevProdUnits = {};
+                const prevProdRev = {};
+                const accountStats = {};
+                const groupTotals = {
+                    G4MG: { units: 0, revenue: 0 },
+                    Clem: { units: 0, revenue: 0 },
+                    Peter: { units: 0, revenue: 0 },
+                    Amos: { units: 0, revenue: 0 }
+                };
+
+                itemList.forEach(it => {
+                    collectionsMap[it] = { item: it, G4MG: 0, Clem: 0, Peter: 0, Amos: 0, totalUnits: 0, totalRevenue: 0, g4mgRev: 0, repRev: 0 };
+                    g4mgMap[it] = { item: it, accounts: {}, totalUnits: 0, totalRevenue: 0 };
+                    g4mgAccounts.forEach(acc => { g4mgMap[it].accounts[acc] = 0; });
+                    prodStats[it] = {
+                        item: it,
+                        catalogNames: new Set(),
+                        units: 0,
+                        revenue: 0,
+                        byGroup: { G4MG: 0, Clem: 0, Peter: 0, Amos: 0 },
+                        byAccount: {}
+                    };
+                });
+
+                prevPeriodRows.forEach(r => {
+                    prevProdUnits[r.standardizedItem] = (prevProdUnits[r.standardizedItem] || 0) + r.qty;
+                    prevProdRev[r.standardizedItem] = (prevProdRev[r.standardizedItem] || 0) + r.lineTotal;
+                });
+
+                let totalUnits = 0;
+                let totalRevenue = 0;
+                const periodOrderSet = new Set();
+
+                periodRows.forEach(r => {
+                    totalUnits += r.qty;
+                    totalRevenue += r.lineTotal;
+                    periodOrderSet.add(r.docId || r.orderId);
+
+                    const cRow = collectionsMap[r.standardizedItem];
+                    cRow[r.collectionGroup] += r.qty;
+                    cRow.totalUnits += r.qty;
+                    cRow.totalRevenue += r.lineTotal;
+                    if (r.collectionGroup === 'G4MG') cRow.g4mgRev += r.lineTotal;
+                    else cRow.repRev += r.lineTotal;
+
+                    groupTotals[r.collectionGroup].units += r.qty;
+                    groupTotals[r.collectionGroup].revenue += r.lineTotal;
+
+                    if (r.collectionGroup === 'G4MG') {
+                        const gRow = g4mgMap[r.standardizedItem];
+                        gRow.accounts[r.customerName] = (gRow.accounts[r.customerName] || 0) + r.qty;
+                        gRow.totalUnits += r.qty;
+                        gRow.totalRevenue += r.lineTotal;
+                    }
+
+                    const ps = prodStats[r.standardizedItem];
+                    ps.catalogNames.add(r.productName);
+                    ps.units += r.qty;
+                    ps.revenue += r.lineTotal;
+                    ps.byGroup[r.collectionGroup] += r.qty;
+                    ps.byAccount[r.customerName] = (ps.byAccount[r.customerName] || 0) + r.lineTotal;
+
+                    if (!accountStats[r.customerName]) {
+                        accountStats[r.customerName] = { name: r.customerName, group: r.collectionGroup, units: 0, revenue: 0, orders: new Set() };
+                    }
+                    accountStats[r.customerName].units += r.qty;
+                    accountStats[r.customerName].revenue += r.lineTotal;
+                    accountStats[r.customerName].orders.add(r.docId || r.orderId);
+                });
+
+                const prevTotalUnits = prevPeriodRows.reduce((s, r) => s + r.qty, 0);
+                const prevTotalRev = prevPeriodRows.reduce((s, r) => s + r.lineTotal, 0);
+
+                // Product Performance Array with ABC Pareto & Stock Cover
+                const sortedByRev = itemList.map(it => {
+                    const ps = prodStats[it];
+                    const matchingProd = this.state.products.find(p => this.getStandardizedItemName(p.name) === it);
+                    const currentStock = matchingProd ? (Number(matchingProd.stock) || 0) : null;
+                    const catalogLabel = matchingProd ? matchingProd.name : (ps.catalogNames.size > 0 ? Array.from(ps.catalogNames)[0] : it);
+                    const avgPrice = ps.units > 0 ? ps.revenue / ps.units : (matchingProd ? Number(matchingProd.priceWholesale || matchingProd.priceStaff || 0) : 0);
+                    const topGroup = Object.entries(ps.byGroup).sort((a, b) => b[1] - a[1])[0];
+                    const topAcct = Object.entries(ps.byAccount).sort((a, b) => b[1] - a[1])[0];
+                    const pUnits = prevProdUnits[it] || 0;
+                    const momPct = pUnits > 0 ? ((ps.units - pUnits) / pUnits) * 100 : (ps.units > 0 ? 100 : 0);
+
+                    return {
+                        item: it,
+                        catalogName: catalogLabel,
+                        units: ps.units,
+                        unitsShare: totalUnits > 0 ? (ps.units / totalUnits) * 100 : 0,
+                        revenue: ps.revenue,
+                        revShare: totalRevenue > 0 ? (ps.revenue / totalRevenue) * 100 : 0,
+                        avgPrice: avgPrice,
+                        prevUnits: pUnits,
+                        momPct: momPct,
+                        hasPrevData: prevPeriodRows.length > 0,
+                        topGroup: (topGroup && topGroup[1] > 0) ? `${topGroup[0]} (${topGroup[1]})` : '-',
+                        topAccount: (topAcct && topAcct[1] > 0) ? topAcct[0] : '-',
+                        currentStock: currentStock,
+                        g4mgShare: ps.units > 0 ? (ps.byGroup.G4MG / ps.units) * 100 : 0
+                    };
+                }).sort((a, b) => b.revenue - a.revenue || b.units - a.units);
+
+                let cumRevPct = 0;
+                sortedByRev.forEach((p, idx) => {
+                    p.rank = idx + 1;
+                    if (p.units === 0) {
+                        p.abcClass = 'Dormant';
+                        p.cumRevPct = cumRevPct;
+                    } else {
+                        cumRevPct += p.revShare;
+                        p.cumRevPct = cumRevPct;
+                        if (cumRevPct <= 80 || idx === 0) p.abcClass = 'A';
+                        else if (cumRevPct <= 95) p.abcClass = 'B';
+                        else p.abcClass = 'C';
+                    }
+                });
+
+                const accountLeaderboard = Object.values(accountStats)
+                    .map(a => ({ ...a, orderCount: a.orders.size, revShare: totalRevenue > 0 ? (a.revenue / totalRevenue) * 100 : 0 }))
+                    .sort((a, b) => b.revenue - a.revenue);
+
+                return {
+                    year,
+                    month,
+                    periodLabel: month === 'all' ? `Full Year ${year}` : `${monthNames[month - 1]} ${year}`,
+                    shortPeriodLabel: month === 'all' ? `${year} (Full Year)` : `${shortMonths[month - 1]} ${year}`,
+                    periodRows,
+                    prevPeriodRows,
+                    monthlyTrend,
+                    itemList,
+                    g4mgAccounts,
+                    collectionsRows: itemList.map(it => collectionsMap[it]),
+                    g4mgRows: itemList.map(it => g4mgMap[it]),
+                    productPerformance: sortedByRev,
+                    accountLeaderboard,
+                    groupTotals,
+                    totals: {
+                        units: totalUnits,
+                        revenue: totalRevenue,
+                        ordersCount: periodOrderSet.size,
+                        aov: periodOrderSet.size > 0 ? totalRevenue / periodOrderSet.size : 0,
+                        g4mgUnitsShare: totalUnits > 0 ? (groupTotals.G4MG.units / totalUnits) * 100 : 0,
+                        g4mgRevShare: totalRevenue > 0 ? (groupTotals.G4MG.revenue / totalRevenue) * 100 : 0,
+                        prevUnits: prevTotalUnits,
+                        prevRevenue: prevTotalRev
+                    },
+                    availableAccounts: Array.from(availableAccounts).sort(),
+                    availableProducts: itemList
+                };
+            },
+
+            renderAnalyticsHub: function () {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+
+                // Populate Year dropdown dynamically
+                const yearSel = document.getElementById('ah-year-select');
+                const yearsSet = new Set([new Date().getFullYear(), 2026]);
+                this.state.orders.forEach(o => {
+                    if (this.isOrderReceived(o)) yearsSet.add(this.getOrderEffectiveDate(o).getFullYear());
+                });
+                const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+                if (yearSel) {
+                    if (!sortedYears.includes(this.state.analyticsHub.year)) {
+                        this.state.analyticsHub.year = sortedYears[0];
+                    }
+                    yearSel.innerHTML = sortedYears.map(y => `<option value="${y}" class="text-gray-800">${y}</option>`).join('');
+                    yearSel.value = this.state.analyticsHub.year;
+                }
+
+                const groupFilterEl = document.getElementById('ah-group-filter');
+                const acctFilterEl = document.getElementById('ah-account-filter');
+                const prodFilterEl = document.getElementById('ah-product-filter');
+
+                const year = this.state.analyticsHub.year;
+                const month = this.state.analyticsHub.month;
+                const groupFilter = groupFilterEl ? groupFilterEl.value : 'all';
+                const accountFilter = acctFilterEl ? acctFilterEl.value : 'all';
+                const productFilter = prodFilterEl ? prodFilterEl.value : 'all';
+
+                const ds = this.buildAnalyticsDataset(year, month, { groupFilter, accountFilter, productFilter });
+                this.state.lastAnalyticsDataset = ds;
+
+                // Populate Account & Product filter dropdowns while preserving selection
+                if (acctFilterEl) {
+                    const cur = acctFilterEl.value;
+                    acctFilterEl.innerHTML = '<option value="all" class="text-gray-800">All Accounts</option>' +
+                        ds.availableAccounts.map(a => `<option value="${a.replace(/"/g, '&quot;')}" class="text-gray-800">${a}</option>`).join('');
+                    if (ds.availableAccounts.includes(cur)) acctFilterEl.value = cur;
+                }
+                if (prodFilterEl) {
+                    const cur = prodFilterEl.value;
+                    prodFilterEl.innerHTML = '<option value="all" class="text-gray-800">All Products</option>' +
+                        ds.availableProducts.map(p => `<option value="${p.replace(/"/g, '&quot;')}" class="text-gray-800">${p}</option>`).join('');
+                    if (ds.availableProducts.includes(cur)) prodFilterEl.value = cur;
+                }
+
+                // Month Pills (Jan - Dec + Full Year)
+                const pillsEl = document.getElementById('ah-month-pills');
+                if (pillsEl) {
+                    let pillsHtml = `<button onclick="app.setAnalyticsMonth('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${month === 'all' ? 'bg-emerald-500 text-white shadow' : 'bg-white/10 text-slate-200 hover:bg-white/20'}">Full Year (${year})</button>`;
+                    ds.monthlyTrend.forEach(mt => {
+                        const isActive = month === mt.month;
+                        const hasData = mt.units > 0;
+                        const cls = isActive
+                            ? 'bg-white text-primary-900 shadow-md ring-2 ring-emerald-400'
+                            : (hasData ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-white/5 text-slate-400 hover:bg-white/10');
+                        pillsHtml += `<button onclick="app.setAnalyticsMonth(${mt.month})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 ${cls}">${mt.label}${hasData ? `<span class="text-[10px] px-1 rounded ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500/30 text-emerald-200'}">${mt.units}</span>` : ''}</button>`;
+                    });
+                    pillsEl.innerHTML = pillsHtml;
+                }
+
+                // Labels
+                const dlLbl = document.getElementById('ah-dl-month-label');
+                if (dlLbl) dlLbl.innerText = ds.shortPeriodLabel;
+                const colTabLbl = document.getElementById('ah-col-tab-label');
+                if (colTabLbl) colTabLbl.innerText = month === 'all' ? `${year} Collections` : `${ds.monthlyTrend[month - 1].fullName} Collections`;
+                const rawCnt = document.getElementById('ah-raw-count');
+                if (rawCnt) rawCnt.innerText = ds.periodRows.length;
+                const brPeriod = document.getElementById('ah-briefing-period');
+                if (brPeriod) brPeriod.innerText = ds.periodLabel;
+
+                // KPI Cards
+                const formatDelta = (cur, prev) => {
+                    if (month === 'all') return `<span class="text-gray-500">Full-Year Aggregate</span>`;
+                    if (!prev) return cur > 0 ? `<span class="text-emerald-600"><i class="fas fa-arrow-up mr-0.5"></i>New vs prior month</span>` : `<span class="text-gray-400">No prior month data</span>`;
+                    const pct = ((cur - prev) / prev) * 100;
+                    const up = pct >= 0;
+                    return `<span class="${up ? 'text-emerald-600' : 'text-red-600'}"><i class="fas fa-arrow-${up ? 'up' : 'down'} mr-0.5"></i>${Math.abs(pct).toFixed(1)}% vs prior month</span>`;
+                };
+
+                document.getElementById('ah-kpi-rev').innerText = '₦' + ds.totals.revenue.toLocaleString();
+                document.getElementById('ah-kpi-rev-mom').innerHTML = formatDelta(ds.totals.revenue, ds.totals.prevRevenue);
+                document.getElementById('ah-kpi-units').innerText = ds.totals.units.toLocaleString();
+                document.getElementById('ah-kpi-units-mom').innerHTML = formatDelta(ds.totals.units, ds.totals.prevUnits);
+                document.getElementById('ah-kpi-orders').innerText = ds.totals.ordersCount;
+                document.getElementById('ah-kpi-aov').innerText = 'AOV: ₦' + Math.round(ds.totals.aov).toLocaleString();
+                document.getElementById('ah-kpi-g4mg-share').innerText = ds.totals.g4mgUnitsShare.toFixed(1) + '% Units';
+                document.getElementById('ah-kpi-rep-share').innerText = `Rev: ${ds.totals.g4mgRevShare.toFixed(1)}% G4MG | ${(100 - ds.totals.g4mgRevShare).toFixed(1)}% Reps`;
+
+                const topProd = ds.productPerformance.find(p => p.units > 0);
+                document.getElementById('ah-kpi-top-prod').innerText = topProd ? topProd.item : 'No Sales';
+                document.getElementById('ah-kpi-top-prod-val').innerText = topProd ? `₦${topProd.revenue.toLocaleString()} (${topProd.units} units)` : '₦0';
+
+                const topAcct = ds.accountLeaderboard[0];
+                document.getElementById('ah-kpi-top-acct').innerText = topAcct ? topAcct.name : 'No Data';
+                document.getElementById('ah-kpi-top-acct-val').innerText = topAcct ? `₦${topAcct.revenue.toLocaleString()} (${topAcct.revShare.toFixed(1)}%)` : '₦0';
+
+                // Owner Briefing Bullets
+                const briefingEl = document.getElementById('ah-owner-briefing');
+                if (briefingEl) {
+                    if (ds.totals.units === 0) {
+                        briefingEl.innerHTML = `<li class="col-span-full text-gray-500 italic">No received orders recorded for <b>${ds.periodLabel}</b> under the current filter criteria. Select another month above to inspect completed sales.</li>`;
+                    } else {
+                        const classA = ds.productPerformance.filter(p => p.abcClass === 'A');
+                        const classARevPct = classA.reduce((s, p) => s + p.revShare, 0);
+                        const dormant = ds.productPerformance.filter(p => p.units === 0);
+                        const activeProds = ds.productPerformance.filter(p => p.units > 0);
+                        const topVol = [...activeProds].sort((a, b) => b.units - a.units)[0];
+                        const repBreakdown = ['Clem', 'Peter', 'Amos'].map(r => `${r}: <b>${ds.groupTotals[r].units.toLocaleString()}</b>`).join(' &bull; ');
+                        const rising = activeProds.filter(p => p.hasPrevData && p.prevUnits > 0 && p.momPct > 15).sort((a, b) => b.momPct - a.momPct)[0];
+
+                        const bullets = [
+                            `<li class="flex items-start gap-2"><i class="fas fa-check-circle text-emerald-600 mt-1"></i><span><b>Revenue &amp; Volume:</b> ${ds.periodLabel} delivered <b>₦${ds.totals.revenue.toLocaleString()}</b> across <b>${ds.totals.units.toLocaleString()} units</b> (${ds.totals.ordersCount} received orders, avg ₦${Math.round(ds.totals.aov).toLocaleString()}/order).</span></li>`,
+                            `<li class="flex items-start gap-2"><i class="fas fa-crown text-amber-500 mt-1"></i><span><b>Pareto (80/20) Drivers:</b> Top <b>${classA.length} Class-A product(s)</b> generated <b>${classARevPct.toFixed(1)}%</b> of revenue. #1 Revenue: <b>${topProd.item}</b> (₦${topProd.revenue.toLocaleString()}); #1 Volume: <b>${topVol.item}</b> (${topVol.units.toLocaleString()} units).</span></li>`,
+                            `<li class="flex items-start gap-2"><i class="fas fa-network-wired text-teal-600 mt-1"></i><span><b>Channel Split:</b> G4MG wholesale accounts took <b>${ds.groupTotals.G4MG.units.toLocaleString()} units (${ds.totals.g4mgUnitsShare.toFixed(1)}%)</b> led by <b>${topAcct ? topAcct.name : '-'}</b>. Reps: ${repBreakdown}.</span></li>`,
+                            `<li class="flex items-start gap-2"><i class="fas fa-exclamation-circle text-blue-600 mt-1"></i><span><b>Catalog Health:</b> <b>${activeProds.length}</b> active products sold${dormant.length ? `, while <b>${dormant.length}</b> had 0 movement (${dormant.slice(0, 3).map(d => d.item).join(', ')}${dormant.length > 3 ? '...' : ''})` : ' (100% catalog active!)'}.${rising ? ` Fastest riser: <b>${rising.item} (+${rising.momPct.toFixed(0)}% MoM)</b>.` : ''}</span></li>`
+                        ];
+                        briefingEl.innerHTML = bullets.join('');
+                    }
+                }
+
+                this.renderAnalyticsHubCharts(ds);
+                this.renderAnalyticsWorkbookTable();
+            },
+
+            renderAnalyticsHubCharts: function (ds) {
+                const metric = this.state.analyticsHub.chartMetric || 'units';
+                const destroyChart = (key) => {
+                    if (this.state.charts[key]) {
+                        this.state.charts[key].destroy();
+                        delete this.state.charts[key];
+                    }
+                };
+
+                // 1. Annual Jan-Dec Trajectory
+                destroyChart('ahAnnual');
+                const ctxAnnual = document.getElementById('ahChartAnnual');
+                if (ctxAnnual) {
+                    this.state.charts.ahAnnual = new Chart(ctxAnnual.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ds.monthlyTrend.map(m => m.label),
+                            datasets: [
+                                {
+                                    label: 'Revenue (₦)',
+                                    data: ds.monthlyTrend.map(m => m.revenue),
+                                    backgroundColor: ds.monthlyTrend.map(m => m.month === ds.month ? '#059669' : 'rgba(30, 64, 175, 0.78)'),
+                                    borderRadius: 5,
+                                    yAxisID: 'y'
+                                },
+                                {
+                                    label: 'Units',
+                                    data: ds.monthlyTrend.map(m => m.units),
+                                    type: 'line',
+                                    borderColor: '#f59e0b',
+                                    backgroundColor: '#f59e0b',
+                                    tension: 0.3,
+                                    yAxisID: 'y1'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: { position: 'left', ticks: { callback: v => '₦' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v.toLocaleString()) } },
+                                y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v.toLocaleString() } }
+                            }
+                        }
+                    });
+                }
+
+                // 2. Collections by Group
+                destroyChart('ahGroups');
+                const ctxGroups = document.getElementById('ahChartGroups');
+                if (ctxGroups) {
+                    const groups = ['G4MG', 'Clem', 'Peter', 'Amos'];
+                    this.state.charts.ahGroups = new Chart(ctxGroups.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: groups,
+                            datasets: [{
+                                label: metric === 'units' ? 'Received Units' : 'Received Revenue (₦)',
+                                data: groups.map(g => ds.groupTotals[g][metric]),
+                                backgroundColor: ['#0f766e', '#1e40af', '#7c3aed', '#d97706'],
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { ticks: { callback: v => metric === 'revenue' ? '₦' + v.toLocaleString() : v.toLocaleString() } }
+                            }
+                        }
+                    });
+                }
+
+                // 3. Product Performance Horizontal Bar
+                destroyChart('ahProducts');
+                const ctxProds = document.getElementById('ahChartProducts');
+                if (ctxProds) {
+                    const active = [...ds.productPerformance]
+                        .filter(p => p.units > 0)
+                        .sort((a, b) => b[metric] - a[metric])
+                        .slice(0, 15);
+                    this.state.charts.ahProducts = new Chart(ctxProds.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: active.map(p => p.item),
+                            datasets: [{
+                                label: metric === 'units' ? 'Units Sold' : 'Revenue (₦)',
+                                data: active.map(p => p[metric]),
+                                backgroundColor: active.map(p => p.abcClass === 'A' ? '#1e3a8a' : (p.abcClass === 'B' ? '#059669' : '#64748b')),
+                                borderRadius: 4
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { ticks: { callback: v => metric === 'revenue' ? '₦' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v.toLocaleString()) : v.toLocaleString() } }
+                            }
+                        }
+                    });
+                }
+
+                // 4. G4MG Component Accounts Breakdown
+                destroyChart('ahG4mg');
+                const ctxG4 = document.getElementById('ahChartG4mgAccounts');
+                if (ctxG4) {
+                    const g4Accts = ds.accountLeaderboard.filter(a => a.group === 'G4MG');
+                    this.state.charts.ahG4mg = new Chart(ctxG4.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: g4Accts.length ? g4Accts.map(a => a.name) : ['No G4MG Sales'],
+                            datasets: [{
+                                data: g4Accts.length ? g4Accts.map(a => a[metric]) : [1],
+                                backgroundColor: g4Accts.length ? ['#1e40af', '#059669', '#7c3aed', '#d97706', '#0891b2', '#db2777', '#4f46e5', '#65a30d'] : ['#e5e7eb']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'right' }
+                            }
+                        }
+                    });
+                }
+            },
+
+            renderAnalyticsWorkbookTable: function () {
+                const ds = this.state.lastAnalyticsDataset;
+                const container = document.getElementById('ah-workbook-container');
+                if (!ds || !container) return;
+
+                const tab = this.state.analyticsHub.activeTab || 'products';
+                const search = (document.getElementById('ah-table-search') ? document.getElementById('ah-table-search').value : '').trim().toLowerCase();
+
+                if (tab === 'products') {
+                    const rows = ds.productPerformance.filter(p =>
+                        !search || p.item.toLowerCase().includes(search) || p.catalogName.toLowerCase().includes(search) || p.topAccount.toLowerCase().includes(search)
+                    );
+                    let html = `<table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-slate-800 text-white uppercase">
+                            <tr>
+                                <th class="p-2.5 border border-slate-700">#</th>
+                                <th class="p-2.5 border border-slate-700">Item (Standardized)</th>
+                                <th class="p-2.5 border border-slate-700 text-center">ABC Tier</th>
+                                <th class="p-2.5 border border-slate-700 text-right">Units</th>
+                                <th class="p-2.5 border border-slate-700 text-right">% Units</th>
+                                <th class="p-2.5 border border-slate-700 text-right">Revenue (₦)</th>
+                                <th class="p-2.5 border border-slate-700 text-right">% Rev</th>
+                                <th class="p-2.5 border border-slate-700 text-right">Avg Price</th>
+                                <th class="p-2.5 border border-slate-700 text-right">MoM Δ</th>
+                                <th class="p-2.5 border border-slate-700">Top Channel</th>
+                                <th class="p-2.5 border border-slate-700">Top Account</th>
+                                <th class="p-2.5 border border-slate-700 text-right">Stock Left</th>
+                            </tr>
+                        </thead><tbody>`;
+                    rows.forEach(p => {
+                        const badge = p.abcClass === 'A'
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Class A (Core)</span>'
+                            : p.abcClass === 'B'
+                                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">Class B</span>'
+                                : p.abcClass === 'C'
+                                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700">Class C</span>'
+                                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Dormant (0)</span>';
+                        const momText = !p.hasPrevData ? '<span class="text-gray-400">-</span>' : (p.prevUnits === 0 && p.units > 0 ? '<span class="text-emerald-600 font-bold">New</span>' : `<span class="${p.momPct >= 0 ? 'text-emerald-600' : 'text-red-600'} font-bold">${p.momPct >= 0 ? '+' : ''}${p.momPct.toFixed(0)}%</span>`);
+                        html += `<tr class="border-b hover:bg-blue-50/40 ${p.units === 0 ? 'bg-red-50/30' : ''}">
+                            <td class="p-2 border font-mono text-gray-500">${p.rank}</td>
+                            <td class="p-2 border"><div class="font-bold text-gray-900">${p.item}</div><div class="text-[10px] text-gray-400">${p.catalogName}</div></td>
+                            <td class="p-2 border text-center">${badge}</td>
+                            <td class="p-2 border text-right font-bold">${p.units.toLocaleString()}</td>
+                            <td class="p-2 border text-right text-gray-600">${p.unitsShare.toFixed(1)}%</td>
+                            <td class="p-2 border text-right font-bold text-primary-800">₦${p.revenue.toLocaleString()}</td>
+                            <td class="p-2 border text-right text-gray-600">${p.revShare.toFixed(1)}%</td>
+                            <td class="p-2 border text-right">₦${Math.round(p.avgPrice).toLocaleString()}</td>
+                            <td class="p-2 border text-right">${momText}</td>
+                            <td class="p-2 border">${p.topGroup}</td>
+                            <td class="p-2 border">${p.topAccount}</td>
+                            <td class="p-2 border text-right font-bold ${p.currentStock !== null && p.currentStock < 10 ? 'text-red-600' : 'text-gray-700'}">${p.currentStock !== null ? p.currentStock.toLocaleString() : '-'}</td>
+                        </tr>`;
+                    });
+                    html += `</tbody></table>`;
+                    container.innerHTML = html;
+
+                } else if (tab === 'collections') {
+                    const rows = ds.collectionsRows.filter(r => !search || r.item.toLowerCase().includes(search));
+                    let sumG = 0, sumC = 0, sumP = 0, sumA = 0, sumT = 0;
+                    let html = `<div class="mb-2 text-xs text-gray-500 font-semibold">${ds.periodLabel} Monthly Collections by G4MG &amp; Redistribution to Individual Reps (Received Units Only)</div>
+                        <table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-teal-900 text-white uppercase">
+                            <tr>
+                                <th class="p-2.5 border border-teal-800">ITEMS</th>
+                                <th class="p-2.5 border border-teal-800 text-right">G4MG</th>
+                                <th class="p-2.5 border border-teal-800 text-right">Clem</th>
+                                <th class="p-2.5 border border-teal-800 text-right">Peter</th>
+                                <th class="p-2.5 border border-teal-800 text-right">Amos</th>
+                                <th class="p-2.5 border border-teal-800 text-right">Row Total</th>
+                                <th class="p-2.5 border border-teal-800 text-right">G4MG Share</th>
+                            </tr>
+                        </thead><tbody>`;
+                    rows.forEach((r, idx) => {
+                        sumG += r.G4MG; sumC += r.Clem; sumP += r.Peter; sumA += r.Amos; sumT += r.totalUnits;
+                        const share = r.totalUnits > 0 ? (r.G4MG / r.totalUnits) * 100 : 0;
+                        html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} border-b hover:bg-teal-50/40">
+                            <td class="p-2 border font-bold text-gray-800">${r.item}</td>
+                            <td class="p-2 border text-right">${r.G4MG.toLocaleString()}</td>
+                            <td class="p-2 border text-right">${r.Clem.toLocaleString()}</td>
+                            <td class="p-2 border text-right">${r.Peter.toLocaleString()}</td>
+                            <td class="p-2 border text-right">${r.Amos.toLocaleString()}</td>
+                            <td class="p-2 border text-right font-bold text-teal-900">${r.totalUnits.toLocaleString()}</td>
+                            <td class="p-2 border text-right font-semibold">${share.toFixed(1)}%</td>
+                        </tr>`;
+                    });
+                    const totalShare = sumT > 0 ? (sumG / sumT) * 100 : 0;
+                    html += `<tr class="bg-teal-100 font-extrabold text-teal-950">
+                        <td class="p-2.5 border">TOTAL UNITS</td>
+                        <td class="p-2.5 border text-right">${sumG.toLocaleString()}</td>
+                        <td class="p-2.5 border text-right">${sumC.toLocaleString()}</td>
+                        <td class="p-2.5 border text-right">${sumP.toLocaleString()}</td>
+                        <td class="p-2.5 border text-right">${sumA.toLocaleString()}</td>
+                        <td class="p-2.5 border text-right">${sumT.toLocaleString()}</td>
+                        <td class="p-2.5 border text-right">${totalShare.toFixed(1)}%</td>
+                    </tr></tbody></table>`;
+                    container.innerHTML = html;
+
+                } else if (tab === 'g4mg') {
+                    const accts = ds.g4mgAccounts;
+                    const rows = ds.g4mgRows.filter(r => !search || r.item.toLowerCase().includes(search));
+                    const acctSums = {};
+                    accts.forEach(a => acctSums[a] = 0);
+                    let grandTotal = 0;
+
+                    let html = `<div class="mb-2 text-xs text-gray-500 font-semibold">G4MG Component Accounts &mdash; Received Units by Product (${ds.periodLabel})</div>
+                        <table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-primary-900 text-white uppercase">
+                            <tr>
+                                <th class="p-2.5 border border-primary-800">ITEMS</th>
+                                ${accts.map(a => `<th class="p-2.5 border border-primary-800 text-right">${a}</th>`).join('')}
+                                <th class="p-2.5 border border-primary-800 text-right">G4MG Total</th>
+                            </tr>
+                        </thead><tbody>`;
+                    rows.forEach((r, idx) => {
+                        grandTotal += r.totalUnits;
+                        html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} border-b hover:bg-blue-50/40">
+                            <td class="p-2 border font-bold text-gray-800">${r.item}</td>
+                            ${accts.map(a => {
+                                const v = r.accounts[a] || 0;
+                                acctSums[a] += v;
+                                return `<td class="p-2 border text-right">${v.toLocaleString()}</td>`;
+                            }).join('')}
+                            <td class="p-2 border text-right font-bold text-primary-900">${r.totalUnits.toLocaleString()}</td>
+                        </tr>`;
+                    });
+                    html += `<tr class="bg-blue-100 font-extrabold text-primary-950">
+                        <td class="p-2.5 border">TOTAL UNITS</td>
+                        ${accts.map(a => `<td class="p-2.5 border text-right">${acctSums[a].toLocaleString()}</td>`).join('')}
+                        <td class="p-2.5 border text-right">${grandTotal.toLocaleString()}</td>
+                    </tr></tbody></table>`;
+                    container.innerHTML = html;
+
+                } else if (tab === 'raw') {
+                    const rows = ds.periodRows.filter(r =>
+                        !search ||
+                        r.customerName.toLowerCase().includes(search) ||
+                        r.productName.toLowerCase().includes(search) ||
+                        r.standardizedItem.toLowerCase().includes(search) ||
+                        r.orderId.toLowerCase().includes(search)
+                    );
+                    let html = `<table class="w-full text-xs text-left border-collapse">
+                        <thead class="bg-slate-800 text-white uppercase">
+                            <tr>
+                                <th class="p-2 border border-slate-700">Order ID</th>
+                                <th class="p-2 border border-slate-700">Date</th>
+                                <th class="p-2 border border-slate-700">Customer Name</th>
+                                <th class="p-2 border border-slate-700">Product Name</th>
+                                <th class="p-2 border border-slate-700 text-right">Quantity</th>
+                                <th class="p-2 border border-slate-700 text-right">Unit Price</th>
+                                <th class="p-2 border border-slate-700 text-right">Line Total</th>
+                                <th class="p-2 border border-slate-700 text-center">Status</th>
+                                <th class="p-2 border border-slate-700">Standardized Item</th>
+                                <th class="p-2 border border-slate-700">Collection Group</th>
+                            </tr>
+                        </thead><tbody>`;
+                    if (rows.length === 0) {
+                        html += `<tr><td colspan="10" class="p-8 text-center text-gray-400">No received line items match this filter.</td></tr>`;
+                    } else {
+                        rows.forEach((r, idx) => {
+                            html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} border-b hover:bg-blue-50/40">
+                                <td class="p-2 border font-mono font-bold">#${r.orderId}</td>
+                                <td class="p-2 border whitespace-nowrap">${r.dateStr}</td>
+                                <td class="p-2 border font-medium">${r.customerName}</td>
+                                <td class="p-2 border">${r.productName}</td>
+                                <td class="p-2 border text-right font-bold">${r.qty.toLocaleString()}</td>
+                                <td class="p-2 border text-right">₦${r.unitPrice.toLocaleString()}</td>
+                                <td class="p-2 border text-right font-bold text-primary-800">₦${r.lineTotal.toLocaleString()}</td>
+                                <td class="p-2 border text-center"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">received</span></td>
+                                <td class="p-2 border font-semibold">${r.standardizedItem}</td>
+                                <td class="p-2 border font-bold text-teal-800">${r.collectionGroup}</td>
+                            </tr>`;
+                        });
+                    }
+                    html += `</tbody></table>`;
+                    container.innerHTML = html;
+                }
+            },
+
+            downloadMonthlyWorkbook: async function (scope = 'month') {
+                if (typeof ExcelJS === 'undefined') {
+                    return alert("Excel export library is still loading or blocked. Please check your internet connection and refresh.");
+                }
+                const year = this.state.analyticsHub.year;
+                const month = scope === 'year' ? 'all' : this.state.analyticsHub.month;
+                const groupFilter = document.getElementById('ah-group-filter') ? document.getElementById('ah-group-filter').value : 'all';
+                const accountFilter = document.getElementById('ah-account-filter') ? document.getElementById('ah-account-filter').value : 'all';
+                const productFilter = document.getElementById('ah-product-filter') ? document.getElementById('ah-product-filter').value : 'all';
+
+                const ds = this.buildAnalyticsDataset(year, month, { groupFilter, accountFilter, productFilter });
+                if (ds.periodRows.length === 0) {
+                    return alert(`No received sales data found for ${ds.periodLabel} to export.`);
+                }
+
+                try {
+                    const wb = new ExcelJS.Workbook();
+                    wb.creator = 'G4mg - Adamz Pharmacy Analytics';
+                    wb.created = new Date();
+
+                    const colLetter = (n) => {
+                        let s = '';
+                        while (n > 0) {
+                            const m = (n - 1) % 26;
+                            s = String.fromCharCode(65 + m) + s;
+                            n = Math.floor((n - 1) / 26);
+                        }
+                        return s;
+                    };
+
+                    const addMonthSheets = (subDs, prefix) => {
+                        const rawSheetName = prefix ? `${prefix} Raw` : 'Received Data';
+                        const colSheetName = prefix ? `${prefix} Collections` : `${subDs.periodLabel.split(' ')[0]} Collections`;
+                        const g4SheetName = prefix ? `${prefix} G4MG` : 'G4MG Breakdown';
+                        const lastDataRow = subDs.periodRows.length + 1;
+
+                        // Sheet A: Collections
+                        const wsCol = wb.addWorksheet(colSheetName.slice(0, 31));
+                        wsCol.mergeCells('A1:G1');
+                        wsCol.getCell('A1').value = `${subDs.periodLabel.toUpperCase()} MONTHLY COLLECTIONS BY G4MG & REDISTRIBUTION TO INDIVIDUAL REPS`;
+                        wsCol.getCell('A1').font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
+                        wsCol.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3A52' } };
+                        wsCol.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left' };
+                        wsCol.getRow(1).height = 26;
+
+                        wsCol.mergeCells('A2:G2');
+                        wsCol.getCell('A2').value = `Scope: Received Items Only (Pending, Approved-Only & Deleted Excluded) | Peter = Okafor Onyedikachi, Amos = Amos Wetpin`;
+                        wsCol.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF334155' } };
+
+                        const colHeaders = ['ITEMS', 'G4MG', 'Clem', 'Peter', 'Amos', 'Row Total', 'G4MG Share'];
+                        const hRow = wsCol.getRow(4);
+                        colHeaders.forEach((h, i) => {
+                            const cell = hRow.getCell(i + 1);
+                            cell.value = h;
+                            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2E6B7E' } };
+                            cell.alignment = { horizontal: i === 0 ? 'left' : 'right' };
+                        });
+
+                        subDs.collectionsRows.forEach((r, idx) => {
+                            const rowNum = 5 + idx;
+                            const row = wsCol.getRow(rowNum);
+                            row.getCell(1).value = r.item;
+                            row.getCell(1).font = { bold: true };
+                            const cols = ['G4MG', 'Clem', 'Peter', 'Amos'];
+                            cols.forEach((gName, cIdx) => {
+                                const colIdx = 2 + cIdx;
+                                const letter = colLetter(colIdx);
+                                row.getCell(colIdx).value = {
+                                    formula: `SUMIFS('${rawSheetName}'!$E$2:$E$${lastDataRow},'${rawSheetName}'!$I$2:$I$${lastDataRow},$A${rowNum},'${rawSheetName}'!$J$2:$J$${lastDataRow},${letter}$4)`,
+                                    result: r[gName]
+                                };
+                                row.getCell(colIdx).numFmt = '#,##0';
+                            });
+                            row.getCell(6).value = { formula: `SUM(B${rowNum}:E${rowNum})`, result: r.totalUnits };
+                            row.getCell(6).font = { bold: true };
+                            row.getCell(6).numFmt = '#,##0';
+                            const share = r.totalUnits > 0 ? r.G4MG / r.totalUnits : 0;
+                            row.getCell(7).value = { formula: `IF(F${rowNum}=0,0,B${rowNum}/F${rowNum})`, result: share };
+                            row.getCell(7).numFmt = '0.0%';
+                        });
+
+                        const totRowNum = 5 + subDs.collectionsRows.length;
+                        const lastItemRow = totRowNum - 1;
+                        const totRow = wsCol.getRow(totRowNum);
+                        totRow.getCell(1).value = 'TOTAL UNITS';
+                        totRow.getCell(1).font = { bold: true };
+                        ['G4MG', 'Clem', 'Peter', 'Amos'].forEach((gName, cIdx) => {
+                            const colIdx = 2 + cIdx;
+                            const letter = colLetter(colIdx);
+                            totRow.getCell(colIdx).value = { formula: `SUM(${letter}5:${letter}${lastItemRow})`, result: subDs.groupTotals[gName].units };
+                            totRow.getCell(colIdx).font = { bold: true };
+                            totRow.getCell(colIdx).numFmt = '#,##0';
+                        });
+                        totRow.getCell(6).value = { formula: `SUM(F5:F${lastItemRow})`, result: subDs.totals.units };
+                        totRow.getCell(6).font = { bold: true };
+                        totRow.getCell(6).numFmt = '#,##0';
+                        const totShare = subDs.totals.units > 0 ? subDs.groupTotals.G4MG.units / subDs.totals.units : 0;
+                        totRow.getCell(7).value = { formula: `IF(F${totRowNum}=0,0,B${totRowNum}/F${totRowNum})`, result: totShare };
+                        totRow.getCell(7).font = { bold: true };
+                        totRow.getCell(7).numFmt = '0.0%';
+                        for (let c = 1; c <= 7; c++) {
+                            totRow.getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+                        }
+                        wsCol.columns = [{ width: 24 }, { width: 13 }, { width: 13 }, { width: 13 }, { width: 13 }, { width: 14 }, { width: 14 }];
+
+                        // Sheet B: G4MG Breakdown
+                        const wsG4 = wb.addWorksheet(g4SheetName.slice(0, 31));
+                        const g4LastCol = colLetter(subDs.g4mgAccounts.length + 2);
+                        wsG4.mergeCells(`A1:${g4LastCol}1`);
+                        wsG4.getCell('A1').value = `G4MG COMPONENT ACCOUNTS — RECEIVED UNITS BY PRODUCT (${subDs.periodLabel.toUpperCase()})`;
+                        wsG4.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                        wsG4.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+                        wsG4.getRow(1).height = 24;
+
+                        const g4Headers = ['ITEMS', ...subDs.g4mgAccounts, 'G4MG Total'];
+                        const g4HRow = wsG4.getRow(4);
+                        g4Headers.forEach((h, i) => {
+                            const cell = g4HRow.getCell(i + 1);
+                            cell.value = h;
+                            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E40AF' } };
+                            cell.alignment = { horizontal: i === 0 ? 'left' : 'right' };
+                        });
+
+                        const acctTotals = {};
+                        subDs.g4mgAccounts.forEach(a => acctTotals[a] = 0);
+                        subDs.g4mgRows.forEach((r, idx) => {
+                            const rowNum = 5 + idx;
+                            const row = wsG4.getRow(rowNum);
+                            row.getCell(1).value = r.item;
+                            row.getCell(1).font = { bold: true };
+                            subDs.g4mgAccounts.forEach((acc, aIdx) => {
+                                const colIdx = 2 + aIdx;
+                                const letter = colLetter(colIdx);
+                                const val = r.accounts[acc] || 0;
+                                acctTotals[acc] += val;
+                                row.getCell(colIdx).value = {
+                                    formula: `SUMIFS('${rawSheetName}'!$E$2:$E$${lastDataRow},'${rawSheetName}'!$I$2:$I$${lastDataRow},$A${rowNum},'${rawSheetName}'!$C$2:$C$${lastDataRow},${letter}$4)`,
+                                    result: val
+                                };
+                                row.getCell(colIdx).numFmt = '#,##0';
+                            });
+                            const totColIdx = 2 + subDs.g4mgAccounts.length;
+                            const lastAccCol = colLetter(totColIdx - 1);
+                            row.getCell(totColIdx).value = { formula: `SUM(B${rowNum}:${lastAccCol}${rowNum})`, result: r.totalUnits };
+                            row.getCell(totColIdx).font = { bold: true };
+                            row.getCell(totColIdx).numFmt = '#,##0';
+                        });
+
+                        const g4TotRowNum = 5 + subDs.g4mgRows.length;
+                        const g4LastItemRow = g4TotRowNum - 1;
+                        const g4TotRow = wsG4.getRow(g4TotRowNum);
+                        g4TotRow.getCell(1).value = 'TOTAL UNITS';
+                        g4TotRow.getCell(1).font = { bold: true };
+                        subDs.g4mgAccounts.forEach((acc, aIdx) => {
+                            const colIdx = 2 + aIdx;
+                            const letter = colLetter(colIdx);
+                            g4TotRow.getCell(colIdx).value = { formula: `SUM(${letter}5:${letter}${g4LastItemRow})`, result: acctTotals[acc] };
+                            g4TotRow.getCell(colIdx).font = { bold: true };
+                            g4TotRow.getCell(colIdx).numFmt = '#,##0';
+                        });
+                        const g4TotColIdx = 2 + subDs.g4mgAccounts.length;
+                        const g4TotLetter = colLetter(g4TotColIdx);
+                        g4TotRow.getCell(g4TotColIdx).value = { formula: `SUM(${g4TotLetter}5:${g4TotLetter}${g4LastItemRow})`, result: subDs.groupTotals.G4MG.units };
+                        g4TotRow.getCell(g4TotColIdx).font = { bold: true };
+                        g4TotRow.getCell(g4TotColIdx).numFmt = '#,##0';
+                        for (let c = 1; c <= g4TotColIdx; c++) {
+                            g4TotRow.getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+                        }
+                        wsG4.columns = [{ width: 24 }, ...subDs.g4mgAccounts.map(() => ({ width: 20 })), { width: 15 }];
+
+                        // Sheet C: Received Data (Raw Audit)
+                        const wsRaw = wb.addWorksheet(rawSheetName.slice(0, 31));
+                        const rawHeaders = ['Order ID', 'Date', 'Customer Name', 'Product Name', 'Quantity', 'Unit Price', 'Line Total', 'Status', 'Standardized Item', 'Collection Group'];
+                        const rH = wsRaw.getRow(1);
+                        rawHeaders.forEach((h, i) => {
+                            const cell = rH.getCell(i + 1);
+                            cell.value = h;
+                            cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                        });
+                        subDs.periodRows.forEach((r, idx) => {
+                            const row = wsRaw.getRow(2 + idx);
+                            row.getCell(1).value = r.orderId;
+                            row.getCell(2).value = r.dateObj;
+                            row.getCell(2).numFmt = 'yyyy-mm-dd';
+                            row.getCell(3).value = r.customerName;
+                            row.getCell(4).value = r.productName;
+                            row.getCell(5).value = r.qty;
+                            row.getCell(5).numFmt = '#,##0';
+                            row.getCell(6).value = r.unitPrice;
+                            row.getCell(6).numFmt = '#,##0';
+                            row.getCell(7).value = r.lineTotal;
+                            row.getCell(7).numFmt = '#,##0';
+                            row.getCell(8).value = 'received';
+                            row.getCell(9).value = r.standardizedItem;
+                            row.getCell(10).value = r.collectionGroup;
+                        });
+                        wsRaw.columns = [
+                            { width: 12 }, { width: 14 }, { width: 24 }, { width: 26 },
+                            { width: 12 }, { width: 14 }, { width: 16 }, { width: 12 },
+                            { width: 22 }, { width: 18 }
+                        ];
+                    };
+
+                    // Executive Product Performance Sheet
+                    const wsPerf = wb.addWorksheet('Product Performance');
+                    wsPerf.mergeCells('A1:K1');
+                    wsPerf.getCell('A1').value = `G4MG COMPREHENSIVE PRODUCT PERFORMANCE & ABC PARETO ANALYSIS (${ds.periodLabel.toUpperCase()})`;
+                    wsPerf.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+                    wsPerf.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+                    wsPerf.getRow(1).height = 25;
+
+                    const perfHeaders = ['Rank', 'Standardized Item', 'Catalog Product', 'ABC Class', 'Units Sold', '% Units', 'Revenue (₦)', '% Revenue', 'Avg Unit Price', 'Top Channel', 'Top Account'];
+                    const pH = wsPerf.getRow(3);
+                    perfHeaders.forEach((h, i) => {
+                        const cell = pH.getCell(i + 1);
+                        cell.value = h;
+                        cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E40AF' } };
+                    });
+                    ds.productPerformance.forEach((p, idx) => {
+                        const row = wsPerf.getRow(4 + idx);
+                        row.getCell(1).value = p.rank;
+                        row.getCell(2).value = p.item;
+                        row.getCell(3).value = p.catalogName;
+                        row.getCell(4).value = p.abcClass;
+                        row.getCell(5).value = p.units;
+                        row.getCell(5).numFmt = '#,##0';
+                        row.getCell(6).value = p.unitsShare / 100;
+                        row.getCell(6).numFmt = '0.0%';
+                        row.getCell(7).value = p.revenue;
+                        row.getCell(7).numFmt = '#,##0';
+                        row.getCell(8).value = p.revShare / 100;
+                        row.getCell(8).numFmt = '0.0%';
+                        row.getCell(9).value = Math.round(p.avgPrice);
+                        row.getCell(9).numFmt = '#,##0';
+                        row.getCell(10).value = p.topGroup;
+                        row.getCell(11).value = p.topAccount;
+                    });
+                    wsPerf.columns = [
+                        { width: 8 }, { width: 22 }, { width: 26 }, { width: 12 },
+                        { width: 13 }, { width: 11 }, { width: 16 }, { width: 12 },
+                        { width: 14 }, { width: 16 }, { width: 24 }
+                    ];
+
+                    if (scope === 'year') {
+                        // Also add an Annual Monthly Summary sheet + Consolidated Year Sheets
+                        const wsAnnual = wb.addWorksheet(`${year} Annual Trend`);
+                        wsAnnual.getRow(1).getCell(1).value = `${year} MONTHLY SALES SUMMARY (RECEIVED ITEMS ONLY)`;
+                        wsAnnual.getRow(1).getCell(1).font = { bold: true, size: 12 };
+                        ['Month', 'Orders', 'Total Units', 'Total Revenue (₦)'].forEach((h, i) => {
+                            const c = wsAnnual.getRow(3).getCell(i + 1);
+                            c.value = h;
+                            c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+                        });
+                        ds.monthlyTrend.forEach((mt, idx) => {
+                            const r = wsAnnual.getRow(4 + idx);
+                            r.getCell(1).value = mt.fullName;
+                            r.getCell(2).value = mt.orderIds.size;
+                            r.getCell(3).value = mt.units;
+                            r.getCell(3).numFmt = '#,##0';
+                            r.getCell(4).value = mt.revenue;
+                            r.getCell(4).numFmt = '#,##0';
+                        });
+                        wsAnnual.columns = [{ width: 16 }, { width: 12 }, { width: 16 }, { width: 20 }];
+                        addMonthSheets(ds, String(year));
+                    } else {
+                        addMonthSheets(ds, '');
+                    }
+
+                    const buffer = await wb.xlsx.writeBuffer();
+                    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const mSuffix = month === 'all' ? 'FullYear' : String(month).padStart(2, '0');
+                    a.href = url;
+                    a.download = `G4MG_Analytics_${year}-${mSuffix}.xlsx`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch (err) {
+                    console.error('Excel export failed:', err);
+                    alert('Failed to generate Excel workbook: ' + err.message);
+                }
+            },
+
+            // ==========================================
+            // ✅ DUAL DRAW+TYPED SIGNATURES, LOCK & HIDE
+            // ==========================================
+            renderInvoiceSignatures: function (order) {
+                const container = document.getElementById('inv-signatures-container');
+                if (!container) return;
+
+                const role = this.state.currentUser ? this.state.currentUser.role : 'guest';
+                const userEmail = this.state.currentUser ? this.state.currentUser.email : '';
+                const sigs = order.signatures || {};
+                const isLocked = order.isLocked === true;
+                const isOwner = userEmail && order.customer && (order.customer.email === userEmail || order.creatorEmail === userEmail);
+
+                const canSignStaff = !isLocked && (role === 'admin' || role === 'staff');
+                const canSignCustomer = !isLocked && (role === 'admin' || role === 'staff' || (role === 'wholesale' && isOwner) || isOwner);
+
+                const renderSlot = (slotKey, title, canSign, defaultName) => {
+                    const existing = sigs[slotKey];
+                    if (existing && existing.dataUrl) {
+                        const dt = existing.signedAt ? new Date(existing.signedAt).toLocaleString() : '';
+                        return `
+                        <div class="border rounded-lg p-3 bg-gray-50/70 text-center">
+                            <p class="text-[10px] font-bold uppercase text-gray-500 mb-1">${title}</p>
+                            <img src="${existing.dataUrl}" alt="${title}" class="h-16 mx-auto object-contain bg-white border rounded px-2 mb-1.5">
+                            <div class="font-bold text-xs text-gray-800">${existing.name || 'Signed'}</div>
+                            <div class="text-[10px] text-gray-500">${dt}</div>
+                            ${canSign ? `<button onclick="app.clearSavedSignature('${order.docId}', '${slotKey}')" class="no-print mt-2 text-[10px] text-red-600 hover:underline font-semibold">Clear &amp; Re-sign</button>` : ''}
+                        </div>`;
+                    }
+
+                    if (!canSign) {
+                        return `
+                        <div class="border rounded-lg p-3 bg-gray-50/40 text-center flex flex-col justify-end min-h-[120px]">
+                            <div class="w-48 mx-auto border-b border-gray-400 mb-1.5"></div>
+                            <p class="font-bold text-[10px] text-gray-600">${title}</p>
+                            <p class="text-[10px] text-gray-400">${isLocked ? 'Locked (Unsigned)' : 'Awaiting Signature'}</p>
+                        </div>`;
+                    }
+
+                    return `
+                    <div class="border rounded-lg p-3 bg-white shadow-sm">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <p class="text-[10px] font-bold uppercase text-primary-800">${title}</p>
+                            <span class="no-print text-[10px] text-gray-400">Draw with finger/mouse</span>
+                        </div>
+                        <div class="no-print">
+                            <canvas id="sig-canvas-${slotKey}" width="320" height="110"
+                                class="sig-pad-canvas w-full h-28 border-2 border-dashed border-gray-300 rounded bg-slate-50 mb-2"></canvas>
+                            <input type="text" id="sig-name-${slotKey}" value="${(defaultName || '').replace(/"/g, '&quot;')}"
+                                placeholder="Type full name..."
+                                class="w-full border rounded px-2.5 py-1.5 text-xs mb-2 outline-none focus:ring-2 focus:ring-primary-800">
+                            <div class="flex gap-2">
+                                <button type="button" onclick="app.clearSigCanvas('${slotKey}')"
+                                    class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-bold">Clear</button>
+                                <button type="button" onclick="app.saveInvoiceSignature('${order.docId}', '${slotKey}')"
+                                    class="flex-grow px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold">
+                                    <i class="fas fa-signature mr-1"></i> Save Signature
+                                </button>
+                            </div>
+                        </div>
+                        <div class="hidden print:block pt-12 text-center">
+                            <div class="w-48 mx-auto border-b border-gray-400 mb-1"></div>
+                            <p class="font-bold text-[10px] text-gray-600">${title}</p>
+                        </div>
+                    </div>`;
+                };
+
+                const custDefault = order.customer ? (order.customer.name || '') : '';
+                const staffDefault = (role === 'staff' || role === 'admin') ? userEmail.split('@')[0] : '';
+
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        ${renderSlot('staff', 'Staff / Authorized Signatory', canSignStaff, staffDefault)}
+                        ${renderSlot('customer', 'Wholesale / Customer Signatory', canSignCustomer, custDefault)}
+                    </div>
+                `;
+
+                if (canSignStaff && !(sigs.staff && sigs.staff.dataUrl)) this.initSignaturePad('staff');
+                if (canSignCustomer && !(sigs.customer && sigs.customer.dataUrl)) this.initSignaturePad('customer');
+            },
+
+            initSignaturePad: function (slotKey) {
+                const canvas = document.getElementById('sig-canvas-' + slotKey);
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                canvas.dataset.hasInk = 'false';
+                let drawing = false;
+
+                const getPos = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const scaleX = canvas.width / rect.width;
+                    const scaleY = canvas.height / rect.height;
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+                };
+
+                const start = (e) => {
+                    e.preventDefault();
+                    drawing = true;
+                    const p = getPos(e);
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    canvas.dataset.hasInk = 'true';
+                };
+                const move = (e) => {
+                    if (!drawing) return;
+                    e.preventDefault();
+                    const p = getPos(e);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                };
+                const end = () => { drawing = false; };
+
+                canvas.addEventListener('pointerdown', start);
+                canvas.addEventListener('pointermove', move);
+                window.addEventListener('pointerup', end);
+                canvas.addEventListener('touchstart', start, { passive: false });
+                canvas.addEventListener('touchmove', move, { passive: false });
+                canvas.addEventListener('touchend', end);
+            },
+
+            clearSigCanvas: function (slotKey) {
+                const canvas = document.getElementById('sig-canvas-' + slotKey);
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.dataset.hasInk = 'false';
+            },
+
+            saveInvoiceSignature: function (docId, slotKey) {
+                const order = this.state.orders.find(o => o.docId === docId);
+                if (!order) return;
+                if (order.isLocked) return alert("This invoice is LOCKED and cannot be signed.");
+
+                const canvas = document.getElementById('sig-canvas-' + slotKey);
+                const nameInput = document.getElementById('sig-name-' + slotKey);
+                const signerName = nameInput ? nameInput.value.trim() : '';
+
+                if (!canvas || canvas.dataset.hasInk !== 'true') {
+                    return alert("Please draw a signature in the box first.");
+                }
+                if (!signerName) {
+                    return alert("Please type the signatory's name before saving.");
+                }
+
+                const dataUrl = canvas.toDataURL('image/png');
+                const updatedSigs = { ...(order.signatures || {}) };
+                updatedSigs[slotKey] = {
+                    name: signerName,
+                    dataUrl: dataUrl,
+                    signedAt: new Date().toISOString(),
+                    signedByEmail: this.state.currentUser ? this.state.currentUser.email : 'unknown',
+                    role: this.state.currentUser ? this.state.currentUser.role : 'guest'
+                };
+
+                db.collection('orders').doc(docId).update({ signatures: updatedSigs })
+                    .then(() => {
+                        order.signatures = updatedSigs;
+                        this.renderInvoice(docId);
+                        alert("Signature saved!");
+                    })
+                    .catch(err => {
+                        console.error('Save signature error:', err);
+                        alert("Error saving signature: " + err.message);
+                    });
+            },
+
+            clearSavedSignature: function (docId, slotKey) {
+                const order = this.state.orders.find(o => o.docId === docId);
+                if (!order || order.isLocked) return alert("Cannot clear a locked invoice signature.");
+                if (!confirm("Clear this signature so it can be re-signed?")) return;
+
+                const updatedSigs = { ...(order.signatures || {}) };
+                delete updatedSigs[slotKey];
+
+                db.collection('orders').doc(docId).update({ signatures: updatedSigs })
+                    .then(() => {
+                        order.signatures = updatedSigs;
+                        this.renderInvoice(docId);
+                    })
+                    .catch(err => alert("Error clearing signature: " + err.message));
+            },
+
+            toggleInvoiceLock: function (docId, lockState) {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                const msg = lockState
+                    ? "Lock this invoice? Once locked, items, prices, and signatures cannot be edited by Staff or Wholesale."
+                    : "Unlock this invoice for editing/signing?";
+                if (!confirm(msg)) return;
+
+                const updates = lockState
+                    ? { isLocked: true, lockedAt: new Date().toISOString(), lockedBy: this.state.currentUser.email }
+                    : { isLocked: false };
+
+                db.collection('orders').doc(docId).update(updates)
+                    .then(() => {
+                        const o = this.state.orders.find(ord => ord.docId === docId);
+                        if (o) Object.assign(o, updates);
+                        this.renderInvoice(docId);
+                        alert(lockState ? "Invoice Locked!" : "Invoice Unlocked!");
+                    })
+                    .catch(err => alert("Error updating lock: " + err.message));
+            },
+
+            toggleInvoiceHidden: function (docId, hideState) {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                const msg = hideState
+                    ? "Make this invoice INVISIBLE to Staff & Wholesale? You can retrieve it anytime from 'Hidden Audit' in Orders."
+                    : "Restore this invoice back to normal visibility?";
+                if (!confirm(msg)) return;
+
+                const updates = hideState
+                    ? { isHiddenByAdmin: true, hiddenAt: new Date().toISOString(), hiddenBy: this.state.currentUser.email }
+                    : { isHiddenByAdmin: false };
+
+                db.collection('orders').doc(docId).update(updates)
+                    .then(() => {
+                        const o = this.state.orders.find(ord => ord.docId === docId);
+                        if (o) Object.assign(o, updates);
+                        this.renderInvoice(docId);
+                        this.renderOrders();
+                        alert(hideState ? "Invoice made invisible. Retrieve it anytime from Orders -> Hidden Audit." : "Invoice visibility restored!");
+                    })
+                    .catch(err => alert("Error updating visibility: " + err.message));
+            },
+
+            lockAndHideInvoice: function (docId) {
+                if (!this.state.currentUser || this.state.currentUser.role !== 'admin') return;
+                if (!confirm("LOCK this signed invoice and make it INVISIBLE to Staff & Wholesale?\n\nYou can still retrieve it anytime from Orders -> Hidden Audit for audits, and it remains in Analytics & Received Exports.")) return;
+
+                const updates = {
+                    isLocked: true,
+                    lockedAt: new Date().toISOString(),
+                    lockedBy: this.state.currentUser.email,
+                    isHiddenByAdmin: true,
+                    hiddenAt: new Date().toISOString(),
+                    hiddenBy: this.state.currentUser.email
+                };
+
+                db.collection('orders').doc(docId).update(updates)
+                    .then(() => {
+                        const o = this.state.orders.find(ord => ord.docId === docId);
+                        if (o) Object.assign(o, updates);
+                        this.renderInvoice(docId);
+                        this.renderOrders();
+                        alert("Invoice Locked & Made Invisible! Retrieve anytime via Orders -> Hidden Audit.");
+                    })
+                    .catch(err => alert("Error: " + err.message));
             }
         };
 

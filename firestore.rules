@@ -31,12 +31,29 @@ service cloud.firestore {
 
     // 3. ORDERS COLLECTION
     // - Users can create (place order).
-    // - Users can look up their own orders (by creator ID).
-    // - Staff/Admin can read/write all.
+    // - Staff/Admin can read all; customers can read their own orders.
+    // - Admin can always update; Staff can update unlocked/non-hidden orders;
+    //   Wholesale/Customer can save their signature on their own unlocked/non-hidden order.
     match /orders/{orderId} {
       allow create: if true; // Guests can order logic (if supported) or isSignedIn()
-      allow read: if isSignedIn() && (resource.data.customer.email == request.auth.token.email || isStaff());
-      allow update: if isStaff(); // Only staff updates status
+      allow read: if isSignedIn() && (
+        resource.data.customer.email == request.auth.token.email ||
+        resource.data.get('creatorEmail', '') == request.auth.token.email ||
+        isStaff()
+      );
+      allow update: if isAdmin() ||
+        (
+          isStaff() &&
+          resource.data.get('isLocked', false) != true &&
+          resource.data.get('isHiddenByAdmin', false) != true
+        ) ||
+        (
+          isSignedIn() &&
+          (resource.data.customer.email == request.auth.token.email || resource.data.get('creatorEmail', '') == request.auth.token.email) &&
+          resource.data.get('isLocked', false) != true &&
+          resource.data.get('isHiddenByAdmin', false) != true &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signatures'])
+        );
       allow delete: if isAdmin(); // Only Admin deletes
     }
 
