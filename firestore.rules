@@ -65,6 +65,10 @@ service cloud.firestore {
     }
 
     // 5. SETTINGS
+    // Sequential order counter must be writable by any order creator (staff, wholesale, admin, guest)
+    match /settings/counters {
+      allow read, write: if true;
+    }
     match /settings/{docId} {
       allow read: if true;
       allow write: if isAdmin();

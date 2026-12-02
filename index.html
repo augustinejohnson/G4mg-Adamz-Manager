@@ -1410,7 +1410,7 @@
                 </div>
                 <div class="md:w-1/3 bg-white p-6 rounded-lg shadow h-fit">
                     <h3 class="text-lg font-bold mb-4">Checkout Details</h3>
-                    <form onsubmit="app.placeOrder(event)" class="space-y-3">
+                    <form onsubmit="app.previewOrderBeforeSubmit(event)" class="space-y-3">
                         <input type="text" id="cust-name" placeholder="Full Name" required
                             class="w-full border p-2 rounded">
                         <input type="text" id="cust-business" placeholder="Business Name (Optional)"
@@ -1425,8 +1425,9 @@
                             <div class="flex justify-between font-bold text-xl mb-4"><span>Total:</span><span
                                     id="cart-total">₦0.00</span></div>
                             <button type="submit"
-                                class="w-full bg-medical-500 hover:bg-medical-600 text-white py-3 rounded font-bold">Confirm
-                                Order</button>
+                                class="w-full bg-medical-500 hover:bg-medical-600 text-white py-3 rounded font-bold shadow flex items-center justify-center gap-2">
+                                <i class="fas fa-check-circle"></i> OK (Review &amp; Sign Invoice)
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -1675,7 +1676,7 @@
                 <!-- Dynamic Dual Draw+Typed Signatures Injected Here -->
             </div>
 
-            <div class="mt-5 flex flex-row flex-wrap justify-center items-center gap-2 no-print relative z-10">
+            <div id="inv-action-bar" class="mt-5 flex flex-row flex-wrap justify-center items-center gap-2 no-print relative z-10">
                 <button onclick="app.printSection('invoice')"
                     class="w-full sm:w-auto bg-primary-800 text-white px-5 py-2 rounded font-bold shadow hover:bg-primary-900 transition flex justify-center items-center text-sm">
                     <i class="fas fa-print mr-2"></i> Print Invoice
@@ -2164,6 +2165,7 @@
                 selectedFolderMonth: 'all',
                 selectedFolderClient: 'all',
                 pendingArchiveDocId: null,
+                pendingOrderDraft: null,
                 analyticsHub: {
                     year: new Date().getFullYear(),
                     month: new Date().getMonth() + 1, // 1-12 or 'all'
@@ -2472,7 +2474,10 @@
                     if (id === 'analytics-hub-section') this.renderAnalyticsHub();
                     if (id === 'financial-section') this.renderFinancials();
                     if (id === 'user-dashboard-section') this.renderUserDashboard();
-                    if (id === 'invoice-section' && this.state.currentOrderId) this.renderInvoice(this.state.currentOrderId);
+                    if (id === 'invoice-section') {
+                        if (this.state.currentOrderId) this.renderInvoice(this.state.currentOrderId);
+                        else if (this.state.pendingOrderDraft) this.renderPendingOrderPreview();
+                    }
                 }
             },
 
@@ -2918,77 +2923,174 @@
                     });
             },
 
-            // --- ORDER LOGIC ---
-            placeOrder: function (e) {
+            // --- ORDER LOGIC (OK PREVIEW -> SIGN -> SUBMIT) ---
+            previewOrderBeforeSubmit: function (e) {
                 e.preventDefault();
                 if (this.state.cart.length === 0) return alert("Cart is empty");
 
-                const custName = document.getElementById('cust-name').value;
-                const custPhone = document.getElementById('cust-phone').value;
+                const custName = document.getElementById('cust-name').value.trim();
+                const custPhone = document.getElementById('cust-phone').value.trim();
                 const total = this.state.cart.reduce((a, b) => a + (b.price * b.qty), 0);
 
-                const orderData = {
+                this.state.pendingOrderDraft = {
+                    isDraft: true,
+                    docId: 'DRAFT',
                     date: new Date().toISOString(),
                     customer: {
                         name: custName,
-                        email: document.getElementById('cust-email').value,
-                        address: document.getElementById('cust-address').value,
-                        business: document.getElementById('cust-business').value,
+                        email: document.getElementById('cust-email').value.trim(),
+                        address: document.getElementById('cust-address').value.trim(),
+                        business: document.getElementById('cust-business').value.trim(),
                         phone: custPhone
                     },
-                    items: this.state.cart,
+                    items: JSON.parse(JSON.stringify(this.state.cart)),
                     total: total,
                     status: 'Pending',
                     isApproved: false,
                     isReceived: false,
+                    signatures: {},
                     creatorRole: this.state.currentUser ? this.state.currentUser.role : 'guest',
                     creatorEmail: this.state.currentUser ? this.state.currentUser.email : 'guest'
                 };
 
-                // Sequential ID Generation
-                const counterRef = db.collection('settings').doc('counters');
+                this.state.currentOrderId = null;
+                this.showSection('invoice-section');
+                this.renderPendingOrderPreview();
+            },
 
-                db.runTransaction(async (transaction) => {
-                    const doc = await transaction.get(counterRef);
-                    let newId = 1;
-                    if (doc.exists) {
-                        newId = (doc.data().lastOrderId || 0) + 1;
+            renderPendingOrderPreview: function () {
+                const draft = this.state.pendingOrderDraft;
+                if (!draft) return;
+
+                const banner = document.getElementById('inv-lock-banner');
+                if (banner) {
+                    banner.classList.remove('hidden');
+                    banner.className = "mb-4 p-2.5 rounded-lg border bg-blue-50 border-blue-200 text-blue-900 text-xs font-semibold flex items-center justify-between no-print";
+                    banner.innerHTML = '<span><i class="fas fa-pen-nib mr-1.5"></i>Review your invoice and draw your <b>Customer Signature</b> below before clicking <b>Submit Order</b>.</span>';
+                }
+
+                document.getElementById('inv-number').innerText = 'PREVIEW';
+                document.getElementById('inv-date').innerText = new Date(draft.date).toLocaleDateString();
+                document.getElementById('inv-status').innerText = 'READY TO SUBMIT';
+                document.getElementById('inv-cust-name').innerText = draft.customer.name;
+                document.getElementById('inv-cust-business').innerText = draft.customer.business || '';
+                document.getElementById('inv-total').innerText = '₦' + draft.total.toLocaleString();
+
+                const tbody = document.getElementById('inv-items');
+                tbody.innerHTML = '';
+                draft.items.forEach(item => {
+                    tbody.innerHTML += `<tr class="border-b"><td class="text-left py-1 px-2 text-[11px] leading-tight">${item.name}</td><td class="text-center py-1 px-2">${item.qty}</td><td class="text-right py-1 px-2">₦${item.price.toLocaleString()}</td><td class="text-right py-1 px-2">₦${(item.price * item.qty).toLocaleString()}</td></tr>`;
+                });
+
+                this.renderInvoiceSignatures(draft);
+
+                const actionBar = document.getElementById('inv-action-bar');
+                if (actionBar) {
+                    actionBar.innerHTML = `
+                        <button onclick="app.showSection('cart-section')" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded font-bold shadow text-xs inline-flex items-center gap-1.5">
+                            <i class="fas fa-arrow-left"></i> Back to Cart
+                        </button>
+                        <button id="btn-submit-pending-order" onclick="app.submitPendingOrder()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded font-bold shadow text-xs inline-flex items-center gap-1.5">
+                            <i class="fas fa-paper-plane"></i> Submit Order
+                        </button>
+                    `;
+                }
+            },
+
+            submitPendingOrder: async function () {
+                const draft = this.state.pendingOrderDraft;
+                if (!draft) return alert("No order draft found.");
+
+                const submitBtn = document.getElementById('btn-submit-pending-order');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Submitting...';
+                }
+
+                // Auto-capture drawn canvas signatures even if user didn't click the small Save button first
+                const sigs = { ...(draft.signatures || {}) };
+                ['customer', 'staff'].forEach(slotKey => {
+                    if (!sigs[slotKey]) {
+                        const canvas = document.getElementById('sig-canvas-' + slotKey);
+                        const nameEl = document.getElementById('sig-name-' + slotKey);
+                        if (canvas && canvas.dataset.hasInk === 'true') {
+                            sigs[slotKey] = {
+                                name: (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : (draft.customer.name || 'Signed'),
+                                dataUrl: canvas.toDataURL('image/png'),
+                                signedAt: new Date().toISOString(),
+                                signedByEmail: this.state.currentUser ? this.state.currentUser.email : 'guest',
+                                role: this.state.currentUser ? this.state.currentUser.role : 'guest'
+                            };
+                        }
                     }
-                    transaction.set(counterRef, { lastOrderId: newId }, { merge: true });
-                    return newId;
-                }).then((newId) => {
-                    // Include the numeric ID
-                    orderData.orderId = newId;
+                });
 
-                    const batch = db.batch();
+                const orderData = {
+                    date: draft.date,
+                    customer: draft.customer,
+                    items: draft.items,
+                    total: draft.total,
+                    status: 'Pending',
+                    isApproved: false,
+                    isReceived: false,
+                    signatures: sigs,
+                    creatorRole: draft.creatorRole,
+                    creatorEmail: draft.creatorEmail
+                };
+
+                // Sequential ID Generation with resilient fallback so Staff/Wholesale/Mobile never get blocked
+                const counterRef = db.collection('settings').doc('counters');
+                let newId = null;
+                try {
+                    newId = await db.runTransaction(async (transaction) => {
+                        const doc = await transaction.get(counterRef);
+                        let next = 1;
+                        if (doc.exists) {
+                            next = (doc.data().lastOrderId || 0) + 1;
+                        }
+                        transaction.set(counterRef, { lastOrderId: next }, { merge: true });
+                        return next;
+                    });
+                } catch (txErr) {
+                    console.warn("Counter transaction fallback used:", txErr);
+                    const maxLocal = (this.state.orders || []).reduce((m, o) => {
+                        const n = parseInt(o.orderId);
+                        return (!isNaN(n) && n > m) ? n : m;
+                    }, 0);
+                    newId = maxLocal > 0 ? maxLocal + 1 : Math.floor(Date.now() / 1000);
+                }
+
+                orderData.orderId = newId;
+
+                try {
                     const orderRef = db.collection('orders').doc();
+                    await orderRef.set(orderData);
 
-                    // Use orderData instead of 'order' variable
-                    batch.set(orderRef, orderData);
+                    this.state.cart = [];
+                    this.state.pendingOrderDraft = null;
+                    this.saveCart();
+                    this.updateCartCount();
 
-                    batch.commit().then(() => {
-                        this.state.cart = [];
-                        this.saveCart(); // Clear local storage too
-                        this.updateCartCount();
+                    const adminNum = this.state.config ? this.state.config.adminPhone : DEFAULT_CONFIG.adminPhone;
+                    const displayId = String(newId).padStart(3, '0');
+                    const waText = `*New Order Alert!*%0AOrder ID: ${displayId}%0ACustomer: ${draft.customer.name}%0ATotal: ₦${draft.total.toLocaleString()}%0AStatus: Pending%0A%0APlease log in to review.`;
+                    const waLink = `https://wa.me/${adminNum}?text=${waText}`;
 
-                        // Notify Admin
-                        const adminNum = this.state.config ? this.state.config.adminPhone : DEFAULT_CONFIG.adminPhone;
-                        // Use formatted numeric ID if available
-                        const displayId = String(newId).padStart(3, '0');
+                    document.getElementById('notif-message').innerText = "Order submitted! Notify Admin?";
+                    document.getElementById('notif-btn').href = waLink;
+                    document.getElementById('notification-modal').classList.remove('hidden');
 
-                        const waText = `*New Order Alert!*%0AOrder ID: ${displayId}%0ACustomer: ${custName}%0ATotal: ₦${total.toLocaleString()}%0AStatus: Pending%0A%0APlease log in to review.`;
-                        const waLink = `https://wa.me/${adminNum}?text=${waText}`;
-
-                        document.getElementById('notif-message').innerText = "Order placed! Notify Admin?";
-                        document.getElementById('notif-btn').href = waLink;
-                        document.getElementById('notification-modal').classList.remove('hidden');
-
-                        // Note: viewInvoice likely relies on docId, which comes from orderRef.id
-                        // We might need to update viewInvoice to query by orderId if we want that link to strictly use numerals, 
-                        // but sticking to docId for deep links is safer.
-                        this.viewInvoice(orderRef.id);
-                    }).catch(err => { console.error(err); alert("Error placing order."); });
-                }).catch(err => { console.error("Transaction failed: ", err); alert("Failed to generate Order ID."); });
+                    // Ensure local orders list reflects immediately before snapshot arrives
+                    this.state.orders = [{ ...orderData, docId: orderRef.id }, ...this.state.orders];
+                    this.viewInvoice(orderRef.id);
+                } catch (err) {
+                    console.error("Error submitting order:", err);
+                    alert("Error submitting order: " + err.message);
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Order';
+                    }
+                }
             },
 
             // --- ADMIN ACTIONS ---
@@ -3815,7 +3917,7 @@
                 // Update Hidden Audit Toggle Button
                 const hiddenBtn = document.getElementById('btn-toggle-hidden-invoices');
                 if (hiddenBtn) {
-                    if (role === 'admin') {
+                    if (role === 'admin' && (hiddenCount > 0 || this.state.showHiddenInvoices)) {
                         hiddenBtn.classList.remove('hidden');
                         if (this.state.showHiddenInvoices) {
                             hiddenBtn.innerHTML = `<i class="fas fa-arrow-left mr-1"></i> Back to Active Orders`;
@@ -3953,8 +4055,6 @@
                             if (!order.isApproved && !order.isLocked) actions += `<button onclick="app.approveOrder('${order.docId}')" class="text-xs bg-green-50 text-green-600 border border-green-200 px-3 py-2 rounded-lg hover:bg-green-100 transition font-medium">Approve</button>`;
                             if (order.isHiddenByAdmin) {
                                 actions += `<button onclick="app.toggleInvoiceHidden('${order.docId}', false)" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-2 rounded-lg hover:bg-emerald-100 transition font-bold"><i class="fas fa-eye mr-1"></i>Unhide</button>`;
-                            } else if (order.isLocked) {
-                                actions += `<button onclick="app.toggleInvoiceHidden('${order.docId}', true)" class="text-xs bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-200 transition font-bold"><i class="fas fa-eye-slash mr-1"></i>Make Invisible</button>`;
                             }
                             // Visual separator before Delete
                             actions += `<div class="border-t border-gray-200 my-1"></div>`;
@@ -4557,8 +4657,8 @@
 
                 this.renderInvoiceSignatures(order);
 
-                // --- ADMIN ACTIONS IN INVOICE (Horizontal Layout) ---
-                const actionContainer = document.querySelector('#invoice-section .no-print');
+                // --- CLEAN SINGLE HORIZONTAL ACTION BAR ---
+                const actionContainer = document.getElementById('inv-action-bar');
                 if (actionContainer) {
                     let buttonsHtml = `
                         <button onclick="app.printSection('invoice')" class="bg-primary-800 text-white px-3.5 py-2 rounded font-bold shadow hover:bg-primary-900 transition inline-flex items-center text-xs"><i class="fas fa-print mr-1.5"></i>Print Invoice</button>
@@ -4568,23 +4668,8 @@
                     if (this.state.currentUser && this.state.currentUser.role === 'admin') {
                         const status = order.status || 'Pending';
                         buttonsHtml += `<button onclick="app.openSaveToFolderModal('${order.docId}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded shadow font-bold text-xs inline-flex items-center"><i class="fas fa-folder-plus mr-1.5"></i>Save to Signed Folder</button>`;
-
-                        if (!order.isLocked) {
-                            if (status === 'Pending') {
-                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Processing')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded shadow font-bold text-xs">Mark Processing</button>`;
-                            }
-                            if (status === 'Processing') {
-                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Shipped')" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded shadow font-bold text-xs">Mark Shipped</button>`;
-                            }
-                            if (status === 'Shipped') {
-                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Delivered')" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded shadow font-bold text-xs">Mark Delivered</button>`;
-                            }
-                            if (status !== 'Delivered' && status !== 'Cancelled') {
-                                buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded shadow font-bold text-xs">Cancel Order</button>`;
-                            }
-                            if (status === 'Delivered' && !order.isReceived) {
-                                buttonsHtml += `<button onclick="app.receiveOrder('${order.docId}')" class="bg-green-800 hover:bg-green-900 text-white px-3 py-2 rounded shadow font-bold text-xs">Confirm Payment/Receive</button>`;
-                            }
+                        if (status !== 'Delivered' && status !== 'Cancelled') {
+                            buttonsHtml += `<button onclick="app.updateOrderStatus('${order.docId}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded shadow font-bold text-xs inline-flex items-center"><i class="fas fa-times-circle mr-1"></i>Cancel Order</button>`;
                         }
                     }
 
@@ -6673,7 +6758,7 @@
             },
 
             // ==========================================
-            // ✅ DUAL SIGNATURES (NO BOX, LINE ONLY, ALIGNED, REDUCED FONT)
+            // ✅ DUAL SIGNATURES (LEFT: AUTHORISED SIGNATURE | RIGHT: CUSTOMER SIGNATURE)
             // ==========================================
             renderInvoiceSignatures: function (order) {
                 const container = document.getElementById('inv-signatures-container');
@@ -6683,40 +6768,41 @@
                 const userEmail = this.state.currentUser ? this.state.currentUser.email : '';
                 const sigs = order.signatures || {};
                 const isLocked = order.isLocked === true;
-                const isOwner = userEmail && order.customer && (order.customer.email === userEmail || order.creatorEmail === userEmail);
+                const isDraft = order.isDraft === true || order.docId === 'DRAFT';
+                const isOwner = isDraft || (userEmail && order.customer && (order.customer.email === userEmail || order.creatorEmail === userEmail));
 
-                // Left: Authorised Signatory (Admin Only)
+                // Left: Authorised Signature (Admin Only)
                 const canSignAdmin = !isLocked && role === 'admin';
-                // Right: Authorised Signatory / Customer Signature (Staff + Wholesale/Customer + Admin if needed)
-                const canSignRight = !isLocked && (role === 'admin' || role === 'staff' || (role === 'wholesale' && isOwner) || isOwner);
+                // Right: Customer Signature (Staff, Wholesale, Customer, Guest on draft, or Admin)
+                const canSignCustomer = !isLocked && (role === 'admin' || role === 'staff' || (role === 'wholesale' && isOwner) || isOwner);
 
                 const renderLineSlot = (slotKey, labelText, canSign, defaultName) => {
                     const existing = sigs[slotKey];
                     if (existing && existing.dataUrl) {
                         const dt = existing.signedAt ? new Date(existing.signedAt).toLocaleDateString() : '';
                         return `
-                        <div class="text-center flex flex-col items-center justify-end">
-                            <img src="${existing.dataUrl}" alt="${labelText}" class="h-11 max-w-[180px] object-contain -mb-1">
-                            <div class="w-44 sm:w-48 border-b border-gray-500"></div>
+                        <div class="text-center flex flex-col items-center justify-end w-full">
+                            <img src="${existing.dataUrl}" alt="${labelText}" class="h-11 max-w-[170px] object-contain -mb-1">
+                            <div class="w-40 sm:w-48 border-b border-gray-500"></div>
                             <p class="font-bold text-[9px] text-gray-800 mt-0.5 leading-tight">${existing.name || ''}${dt ? ` &bull; ${dt}` : ''}</p>
                             <p class="font-bold text-[9px] text-gray-600 leading-tight">${labelText}</p>
-                            ${canSign ? `<button onclick="app.clearSavedSignature('${order.docId}', '${slotKey}')" class="no-print mt-1 text-[9px] text-red-600 hover:underline font-semibold">Clear &amp; Re-sign</button>` : ''}
+                            ${canSign ? `<button type="button" onclick="app.clearSavedSignature('${order.docId}', '${slotKey}')" class="no-print mt-1 text-[9px] text-red-600 hover:underline font-semibold">Clear &amp; Re-sign</button>` : ''}
                         </div>`;
                     }
 
                     if (!canSign) {
                         return `
-                        <div class="text-center flex flex-col items-center justify-end pt-8">
-                            <div class="w-44 sm:w-48 border-b border-gray-500"></div>
+                        <div class="text-center flex flex-col items-center justify-end pt-8 w-full">
+                            <div class="w-40 sm:w-48 border-b border-gray-500"></div>
                             <p class="font-bold text-[9px] text-gray-600 mt-1 leading-tight">${labelText}</p>
                         </div>`;
                     }
 
                     return `
-                    <div class="text-center flex flex-col items-center justify-end">
-                        <div class="no-print w-48 sm:w-52 flex flex-col items-center">
+                    <div class="text-center flex flex-col items-center justify-end w-full">
+                        <div class="no-print w-44 sm:w-52 flex flex-col items-center">
                             <canvas id="sig-canvas-${slotKey}" width="260" height="72"
-                                class="sig-pad-canvas w-full h-[68px] border-b border-gray-500 bg-transparent"></canvas>
+                                class="sig-pad-canvas w-full h-[64px] border-b border-gray-500 bg-transparent"></canvas>
                             <input type="text" id="sig-name-${slotKey}" value="${(defaultName || '').replace(/"/g, '&quot;')}"
                                 placeholder="Type name..."
                                 class="w-full border-b border-gray-300 text-center text-[10px] py-0.5 mt-1 outline-none focus:border-primary-800 bg-transparent">
@@ -6728,7 +6814,7 @@
                             </div>
                         </div>
                         <div class="hidden print:block pt-8 text-center">
-                            <div class="w-44 border-b border-gray-500 mx-auto"></div>
+                            <div class="w-40 sm:w-48 border-b border-gray-500 mx-auto"></div>
                         </div>
                         <p class="font-bold text-[9px] text-gray-600 mt-1 leading-tight">${labelText}</p>
                     </div>`;
@@ -6737,38 +6823,19 @@
                 const custDefault = order.customer ? (order.customer.name || '') : '';
                 const adminDefault = role === 'admin' ? 'Admin' : '';
 
-                // Horizontal Lock & Make Invisible controls placed on the right Authorised Signatory / Customer Signature side
-                let lockBarHtml = '';
-                if (role === 'admin') {
-                    lockBarHtml = `<div class="no-print flex flex-row flex-wrap justify-center items-center gap-1.5 mt-2">`;
-                    if (!isLocked) {
-                        lockBarHtml += `<button onclick="app.toggleInvoiceLock('${order.docId}', true)" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded text-[10px] font-bold inline-flex items-center gap-1"><i class="fas fa-lock"></i>Lock</button>`;
-                        lockBarHtml += `<button onclick="app.lockAndHideInvoice('${order.docId}')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-[10px] font-bold inline-flex items-center gap-1"><i class="fas fa-eye-slash"></i>Lock &amp; Hide</button>`;
-                    } else {
-                        lockBarHtml += `<button onclick="app.toggleInvoiceLock('${order.docId}', false)" class="bg-slate-600 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-[10px] font-bold inline-flex items-center gap-1"><i class="fas fa-unlock"></i>Unlock</button>`;
-                        if (!order.isHiddenByAdmin) {
-                            lockBarHtml += `<button onclick="app.toggleInvoiceHidden('${order.docId}', true)" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-[10px] font-bold inline-flex items-center gap-1"><i class="fas fa-eye-slash"></i>Make Invisible</button>`;
-                        } else {
-                            lockBarHtml += `<button onclick="app.toggleInvoiceHidden('${order.docId}', false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[10px] font-bold inline-flex items-center gap-1"><i class="fas fa-eye"></i>Unhide</button>`;
-                        }
-                    }
-                    lockBarHtml += `</div>`;
-                }
-
                 container.innerHTML = `
                     <div class="flex flex-row justify-between items-end gap-4 pt-2">
-                        <div class="w-1/2 flex flex-col items-center">
-                            ${renderLineSlot('staff', 'Authorised Signatory', canSignAdmin, adminDefault)}
+                        <div id="sig-slot-staff" class="w-1/2 flex flex-col items-center">
+                            ${renderLineSlot('staff', 'Authorised Signature', canSignAdmin, adminDefault)}
                         </div>
-                        <div class="w-1/2 flex flex-col items-center">
-                            ${renderLineSlot('customer', 'Authorised Signatory / Customer Signature', canSignRight, custDefault)}
-                            ${lockBarHtml}
+                        <div id="sig-slot-customer" class="w-1/2 flex flex-col items-center">
+                            ${renderLineSlot('customer', 'Customer Signature', canSignCustomer, custDefault)}
                         </div>
                     </div>
                 `;
 
                 if (canSignAdmin && !(sigs.staff && sigs.staff.dataUrl)) this.initSignaturePad('staff');
-                if (canSignRight && !(sigs.customer && sigs.customer.dataUrl)) this.initSignaturePad('customer');
+                if (canSignCustomer && !(sigs.customer && sigs.customer.dataUrl)) this.initSignaturePad('customer');
             },
 
             initSignaturePad: function (slotKey) {
@@ -6826,7 +6893,8 @@
             },
 
             saveInvoiceSignature: function (docId, slotKey) {
-                const order = this.state.orders.find(o => o.docId === docId);
+                const isDraft = docId === 'DRAFT';
+                const order = isDraft ? this.state.pendingOrderDraft : this.state.orders.find(o => o.docId === docId);
                 if (!order) return;
                 if (order.isLocked) return alert("This invoice is LOCKED and cannot be signed.");
 
@@ -6835,7 +6903,7 @@
                 const signerName = nameInput ? nameInput.value.trim() : '';
 
                 if (!canvas || canvas.dataset.hasInk !== 'true') {
-                    return alert("Please draw a signature in the box first.");
+                    return alert("Please draw a signature above the line first.");
                 }
                 if (!signerName) {
                     return alert("Please type the signatory's name before saving.");
@@ -6847,9 +6915,15 @@
                     name: signerName,
                     dataUrl: dataUrl,
                     signedAt: new Date().toISOString(),
-                    signedByEmail: this.state.currentUser ? this.state.currentUser.email : 'unknown',
+                    signedByEmail: this.state.currentUser ? this.state.currentUser.email : 'guest',
                     role: this.state.currentUser ? this.state.currentUser.role : 'guest'
                 };
+
+                if (isDraft) {
+                    order.signatures = updatedSigs;
+                    this.renderPendingOrderPreview();
+                    return;
+                }
 
                 db.collection('orders').doc(docId).update({ signatures: updatedSigs })
                     .then(() => {
@@ -6864,12 +6938,19 @@
             },
 
             clearSavedSignature: function (docId, slotKey) {
-                const order = this.state.orders.find(o => o.docId === docId);
+                const isDraft = docId === 'DRAFT';
+                const order = isDraft ? this.state.pendingOrderDraft : this.state.orders.find(o => o.docId === docId);
                 if (!order || order.isLocked) return alert("Cannot clear a locked invoice signature.");
                 if (!confirm("Clear this signature so it can be re-signed?")) return;
 
                 const updatedSigs = { ...(order.signatures || {}) };
                 delete updatedSigs[slotKey];
+
+                if (isDraft) {
+                    order.signatures = updatedSigs;
+                    this.renderPendingOrderPreview();
+                    return;
+                }
 
                 db.collection('orders').doc(docId).update({ signatures: updatedSigs })
                     .then(() => {
@@ -7445,13 +7526,13 @@
                                 ${sigs.staff && sigs.staff.dataUrl ? `<img src="${sigs.staff.dataUrl}" class="h-10 mx-auto -mb-1">` : '<div class="h-8"></div>'}
                                 <div class="w-40 border-b border-gray-500"></div>
                                 <p class="font-bold text-[9px] mt-0.5">${sigs.staff ? sigs.staff.name : ''}</p>
-                                <p class="text-[9px] text-gray-600">Authorised Signatory</p>
+                                <p class="text-[9px] text-gray-600">Authorised Signature</p>
                             </div>
                             <div class="text-center">
                                 ${sigs.customer && sigs.customer.dataUrl ? `<img src="${sigs.customer.dataUrl}" class="h-10 mx-auto -mb-1">` : '<div class="h-8"></div>'}
                                 <div class="w-40 border-b border-gray-500"></div>
                                 <p class="font-bold text-[9px] mt-0.5">${sigs.customer ? sigs.customer.name : ''}</p>
-                                <p class="text-[9px] text-gray-600">Authorised Signatory / Customer Signature</p>
+                                <p class="text-[9px] text-gray-600">Customer Signature</p>
                             </div>
                         </div>
                     </div>`;
