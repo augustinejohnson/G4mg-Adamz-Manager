@@ -1,4 +1,4 @@
-const CACHE_NAME = 'g4mg-adamz-v10';
+const CACHE_NAME = 'g4mg-adamz-v11';
 const urlsToCache = [
   '/',
   '/index.html',
