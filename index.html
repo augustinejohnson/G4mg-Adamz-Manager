@@ -238,7 +238,7 @@
                 <button id="hamburger-btn" onclick="app.toggleMobileMenu()" class="hidden md:hidden text-white text-xl focus:outline-none shrink-0">
                     <i class="fas fa-bars"></i>
                 </button>
-                <img id="nav-logo" src="https://firebasestorage.googleapis.com/v0/b/g4mg-adamz-pharmacy.appspot.com/o/1000109594.jpg?alt=media&token=e937d531-2911-477d-8153-2ce16e78fc7f" alt="Logo"
+                <img id="nav-logo" src="Images/Adamz logo.jpg" alt="Logo"
                     class="h-8 w-8 md:h-10 md:w-10 rounded-full border-2 border-white bg-white object-contain p-0.5 shadow-sm shrink-0">
                 <div class="overflow-hidden min-w-0">
                     <h1 class="font-bold text-xs md:text-lg leading-tight tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">G4mg - Adamz Pharmacy</h1>
@@ -374,7 +374,7 @@
                 <i class="fas fa-arrow-left text-lg"></i>
             </button>
             <div class="text-center mb-8">
-                <img id="login-logo" src="https://firebasestorage.googleapis.com/v0/b/g4mg-adamz-pharmacy.appspot.com/o/1000109594.jpg?alt=media&token=e937d531-2911-477d-8153-2ce16e78fc7f"
+                <img id="login-logo" src="Images/Adamz logo.jpg"
                     class="h-24 w-24 mx-auto mb-4 rounded-full shadow-md object-contain border p-1">
                 <h2 class="text-3xl font-bold text-primary-800">Welcome Back</h2>
                 <p class="text-gray-500 text-sm mt-1">Secure Login | Adamz Pharmacy System</p>
@@ -1133,22 +1133,56 @@
                     <h3 class="text-lg font-bold text-primary-800 mb-2 border-b pb-2">Branding & Hero</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Company Logo URL</label>
-                            <input type="text" id="conf-logo-url" class="w-full border p-2 rounded bg-gray-50"
-                                placeholder="https://...">
-                            <p class="text-xs text-gray-500 mt-1">Paste a link to your logo image.</p>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Company Logo</label>
+                            <div class="flex items-center gap-2">
+                                <img id="conf-logo-preview" src="Images/Adamz logo.jpg" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-10 h-10 object-contain rounded border bg-white shrink-0" alt="Logo preview">
+                                <input type="text" id="conf-logo-url" class="w-full border p-2 rounded bg-gray-50 text-xs"
+                                    placeholder="https://... or upload" oninput="const p=document.getElementById('conf-logo-preview'); if(p) p.src=this.value||NO_IMAGE_SVG;">
+                                <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-bold shrink-0 whitespace-nowrap shadow-sm">
+                                    <i class="fas fa-upload mr-1"></i> Upload
+                                    <input type="file" accept="image/*" class="hidden" onchange="app.handleConfigImageUpload(this, 'conf-logo-url', 'logoUrl', 'conf-logo-preview')">
+                                </label>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Upload directly from your computer/phone (stored in cloud) or paste a URL.</p>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Hero Background Image URL</label>
-                            <input type="text" id="conf-hero-bg" class="w-full border p-2 rounded bg-gray-50"
-                                placeholder="assets/pharma-glass.jpg">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Hero Background Image</label>
+                            <div class="flex items-center gap-2">
+                                <img id="conf-hero-preview" src="assets/pharma-glass.jpg" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-10 h-10 object-cover rounded border bg-white shrink-0" alt="Hero preview">
+                                <input type="text" id="conf-hero-bg" class="w-full border p-2 rounded bg-gray-50 text-xs"
+                                    placeholder="assets/pharma-glass.jpg" oninput="const p=document.getElementById('conf-hero-preview'); if(p) p.src=this.value||NO_IMAGE_SVG;">
+                                <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-bold shrink-0 whitespace-nowrap shadow-sm">
+                                    <i class="fas fa-upload mr-1"></i> Upload
+                                    <input type="file" accept="image/*" class="hidden" onchange="app.handleConfigImageUpload(this, 'conf-hero-bg', 'heroBgUrl', 'conf-hero-preview')">
+                                </label>
+                            </div>
                             <p class="text-xs text-gray-500 mt-1">Background image for the welcome card.</p>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">About Us Image URL</label>
-                            <input type="text" id="conf-about-bg" class="w-full border p-2 rounded bg-gray-50"
-                                placeholder="assets/about-us-v2.jpg">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">About Us Image</label>
+                            <div class="flex items-center gap-2">
+                                <img id="conf-about-preview" src="assets/about-us-v2.jpg" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-10 h-10 object-cover rounded border bg-white shrink-0" alt="About preview">
+                                <input type="text" id="conf-about-bg" class="w-full border p-2 rounded bg-gray-50 text-xs"
+                                    placeholder="assets/about-us-v2.jpg" oninput="const p=document.getElementById('conf-about-preview'); if(p) p.src=this.value||NO_IMAGE_SVG;">
+                                <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-bold shrink-0 whitespace-nowrap shadow-sm">
+                                    <i class="fas fa-upload mr-1"></i> Upload
+                                    <input type="file" accept="image/*" class="hidden" onchange="app.handleConfigImageUpload(this, 'conf-about-bg', 'aboutUsBgUrl', 'conf-about-preview')">
+                                </label>
+                            </div>
                             <p class="text-xs text-gray-500 mt-1">Image shown in the About Us section.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Developer / Ronimation Logo</label>
+                            <div class="flex items-center gap-2">
+                                <img id="conf-roni-preview" src="Images/RonimationStudios.png" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-10 h-10 object-contain rounded border bg-white shrink-0" alt="Ronimation preview">
+                                <input type="text" id="conf-ronimation-logo" class="w-full border p-2 rounded bg-gray-50 text-xs"
+                                    placeholder="Images/RonimationStudios.png" oninput="const p=document.getElementById('conf-roni-preview'); if(p) p.src=this.value||NO_IMAGE_SVG;">
+                                <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-bold shrink-0 whitespace-nowrap shadow-sm">
+                                    <i class="fas fa-upload mr-1"></i> Upload
+                                    <input type="file" accept="image/*" class="hidden" onchange="app.handleConfigImageUpload(this, 'conf-ronimation-logo', 'ronimationLogoUrl', 'conf-roni-preview')">
+                                </label>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Logo shown on the About System page.</p>
                         </div>
                     </div>
                 </div>
@@ -1197,7 +1231,7 @@
 
         <section id="about-section" class="hide max-w-2xl mx-auto">
             <div class="bg-white p-10 rounded-xl shadow-lg text-center border-t-4 border-primary-800">
-                <img id="ronimation-logo" src="https://via.placeholder.com/200x80?text=Ronimation+Logo"
+                <img id="ronimation-logo" src="Images/RonimationStudios.png"
                     alt="Ronimation Studios" onclick="app.editRonimationLogo()" title="Admin: Click to update Logo URL"
                     class="h-20 mx-auto mb-6 object-contain cursor-pointer hover:opacity-80 transition duration-200">
 
@@ -1658,7 +1692,7 @@
             <div id="inv-lock-banner" class="hidden mb-4 p-3 rounded-lg border text-xs font-bold flex flex-wrap items-center justify-between gap-2"></div>
             <div class="flex justify-between items-start border-b pb-4 mb-4">
                 <div class="flex items-center gap-3">
-                    <img id="inv-logo" src="https://firebasestorage.googleapis.com/v0/b/g4mg-adamz-pharmacy.appspot.com/o/1000109594.jpg?alt=media&token=e937d531-2911-477d-8153-2ce16e78fc7f"
+                    <img id="inv-logo" src="Images/Adamz logo.jpg"
                         class="h-16 w-16 object-contain">
                     <div>
                         <h1 class="text-2xl font-bold text-primary-800">INVOICE</h1>
@@ -1830,9 +1864,18 @@
                         class="w-full border p-2 rounded outline-none focus:ring-2 focus:ring-green-500">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
-                    <input type="text" id="new-prod-img" placeholder="https://... (Optional)"
-                        class="w-full border p-2 rounded outline-none focus:ring-2 focus:ring-green-500">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product Image (Upload or URL)</label>
+                    <div class="flex items-center gap-2">
+                        <img id="new-prod-img-preview" src="" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-12 h-12 object-contain rounded border bg-gray-50 shrink-0" alt="Preview">
+                        <input type="text" id="new-prod-img" placeholder="Upload image or paste URL (Optional)"
+                            oninput="const p=document.getElementById('new-prod-img-preview'); if(p) p.src=this.value||NO_IMAGE_SVG;"
+                            class="w-full border p-2 rounded text-xs outline-none focus:ring-2 focus:ring-green-500">
+                        <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-xs font-bold shrink-0 whitespace-nowrap shadow-sm">
+                            <i class="fas fa-upload mr-1"></i> Upload
+                            <input type="file" id="new-prod-img-file" accept="image/*" class="hidden" onchange="app.handleProductModalImageUpload(this)">
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-gray-500 mt-1">Uploaded images are compressed & saved directly in cloud storage.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
@@ -2138,29 +2181,31 @@
     </section>
 
     <script>
+        const NO_IMAGE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-family="Arial, sans-serif" font-size="18" font-weight="bold">No Image</text></svg>');
+
         const SEED_PRODUCTS = [
-            { id: 1, name: "LABET -50 INJECTION", desc: "Labetalol Hydrochloride 5mg/ml x 10ml", category: "Injections", priceStaff: 2200, priceWholesale: 2800, stock: 50, image: "https://via.placeholder.com/150?text=Labet+Inj" },
-            { id: 2, name: "LABET 200 TABLET", desc: "Labetalol Hydrochloride x 30’s", category: "Tablets", priceStaff: 9700, priceWholesale: 10500, stock: 100, image: "https://via.placeholder.com/150?text=Labet+Tabs" },
-            { id: 3, name: "VALVAS 5/160", desc: "Valsartan (160mg) + Amlodipine (5mg) x 30’s", category: "Tablets", priceStaff: 11500, priceWholesale: 12300, stock: 60, image: "https://via.placeholder.com/150?text=Valvas+5" },
-            { id: 4, name: "VALVAS 10/160", desc: "Valsartan (160mg) + Amlodipine (10mg)", category: "Tablets", priceStaff: 11700, priceWholesale: 12500, stock: 40, image: "https://via.placeholder.com/150?text=Valvas+10" },
-            { id: 5, name: "SYNERGO TABS", desc: "Cabergoline 0.5mg × 8", category: "Tablets", priceStaff: 11700, priceWholesale: 12700, stock: 25, image: "https://via.placeholder.com/150?text=Synergo" },
-            { id: 6, name: "IMPREGNIL TABS", desc: "Letrozole 2.5mg × 30", category: "Tablets", priceStaff: 9500, priceWholesale: 10300, stock: 30, image: "https://via.placeholder.com/150?text=Impregnil" },
-            { id: 7, name: "Pregabalin 75MG", desc: "Pregabalin 75mg X30", category: "Tablets", priceStaff: 5800, priceWholesale: 6300, stock: 80, image: "https://via.placeholder.com/150?text=Pregabalin" },
-            { id: 8, name: "CIVODEX EYE/EAR DROPS", desc: "Ciprofloxacin (0.3%)/Dexamethasone (0.1%)", category: "Eye/Ear Drops", priceStaff: 1500, priceWholesale: 2000, stock: 45, image: "https://via.placeholder.com/150?text=Civodex" },
-            { id: 9, name: "SPIROCARD 25", desc: "Spironolactone 25mg tablets x 100’s", category: "Tablets", priceStaff: 8500, priceWholesale: 9300, stock: 100, image: "https://via.placeholder.com/150?text=Spirocard" },
-            { id: 10, name: "Clozotic ear drop", desc: "Clotrimazole, lignocaine, chloramphenicol", category: "Eye/Ear Drops", priceStaff: 2200, priceWholesale: 2500, stock: 35, image: "https://via.placeholder.com/150?text=Clozotic" },
-            { id: 11, name: "SODICROM EYE DROP", desc: "Sodicrom cromoglycate 2 % x 10ml", category: "Eye/Ear Drops", priceStaff: 1700, priceWholesale: 2200, stock: 20, image: "https://via.placeholder.com/150?text=Sodicrom" },
-            { id: 12, name: "LINAGEN", desc: "Linagliptin 5mg x 30’s", category: "Tablets", priceStaff: 12300, priceWholesale: 13300, stock: 40, image: "https://via.placeholder.com/150?text=Linagen" },
-            { id: 13, name: "BUPI HEAVY INJECTION", desc: "Bupivacaine HCL (0.5%), Dextrose (8%) 4ml x 5", category: "Injections", priceStaff: 5700, priceWholesale: 6300, stock: 20, image: "https://via.placeholder.com/150?text=Bupi+Heavy" },
-            { id: 14, name: "Brimo eye drop", desc: "Brimonidine eye drop", category: "Eye/Ear Drops", priceStaff: 2700, priceWholesale: 3500, stock: 25, image: "https://via.placeholder.com/150?text=Brimo" },
-            { id: 15, name: "Linajen-M 2.5/500", desc: "Linagliptin 2.5mg/Metformin 500mg x 30’s", category: "Tablets", priceStaff: 7900, priceWholesale: 8900, stock: 30, image: "https://via.placeholder.com/150?text=Linajen+M" },
-            { id: 16, name: "Linajen-M 2.5/1000", desc: "Linagliptin 2.5mg/Metformin 1000mg x 30’s", category: "Tablets", priceStaff: 8300, priceWholesale: 9300, stock: 30, image: "https://via.placeholder.com/150?text=Linajen+L" },
-            { id: 17, name: "VALVAS 10/160/12.5mg", desc: "Valsartan (160mg) + Amlodipine (10mg) + HCTZ 12.5mg", category: "Tablets", priceStaff: 11800, priceWholesale: 12600, stock: 50, image: "https://via.placeholder.com/150?text=Valvas+Tri" },
-            { id: 18, name: "VALVAS 10/160/25mg", desc: "Valsartan (160mg) + Amlodipine (10mg) + HCTZ 25mg", category: "Tablets", priceStaff: 11850, priceWholesale: 12750, stock: 50, image: "https://via.placeholder.com/150?text=Valvas+Max" },
-            { id: 19, name: "Xyvida 50mg", desc: "Vildagliptin 50mg x 60", category: "Tablets", priceStaff: 7400, priceWholesale: 8400, stock: 40, image: "https://via.placeholder.com/150?text=Xyvida" },
-            { id: 20, name: "PROGERIX", desc: "DYDROESTERONE USP 10MG", category: "Tablets", priceStaff: 7600, priceWholesale: 8600, stock: 30, image: "https://via.placeholder.com/150?text=Progerix" },
-            { id: 21, name: "LBAC 500", desc: "Levofloxacin 500mg", category: "Tablets", priceStaff: 1750, priceWholesale: 1750, stock: 30, image: "https://via.placeholder.com/150?text=LBAC" },
-            { id: 22, name: "P-Caban", desc: "Vonoprazan 20mg", category: "Tablets", priceStaff: 9700, priceWholesale: 10500, stock: 30, image: "https://via.placeholder.com/150?text=PCaban" }
+            { id: 1, name: "LABET -50 INJECTION", desc: "Labetalol Hydrochloride 5mg/ml x 10ml", category: "Injections", priceStaff: 2200, priceWholesale: 2800, stock: 50, image: "Images/Update/Labet injection.jpg" },
+            { id: 2, name: "LABET 200 TABLET", desc: "Labetalol Hydrochloride x 30’s", category: "Tablets", priceStaff: 9700, priceWholesale: 10500, stock: 100, image: "Images/Update/Labet Tabs.jpg" },
+            { id: 3, name: "VALVAS 5/160", desc: "Valsartan (160mg) + Amlodipine (5mg) x 30’s", category: "Tablets", priceStaff: 11500, priceWholesale: 12300, stock: 60, image: "Images/Update/Valvas 5.jpg" },
+            { id: 4, name: "VALVAS 10/160", desc: "Valsartan (160mg) + Amlodipine (10mg)", category: "Tablets", priceStaff: 11700, priceWholesale: 12500, stock: 40, image: "Images/Update/Valvas 10.jpg" },
+            { id: 5, name: "SYNERGO TABS", desc: "Cabergoline 0.5mg × 8", category: "Tablets", priceStaff: 11700, priceWholesale: 12700, stock: 25, image: "Images/Update/Synergo.jpg" },
+            { id: 6, name: "IMPREGNIL TABS", desc: "Letrozole 2.5mg × 30", category: "Tablets", priceStaff: 9500, priceWholesale: 10300, stock: 30, image: "Images/Update/Impregnil.jpg" },
+            { id: 7, name: "Pregabalin 75MG", desc: "Pregabalin 75mg X30", category: "Tablets", priceStaff: 5800, priceWholesale: 6300, stock: 80, image: "Images/Update/Pregabalin.jpg" },
+            { id: 8, name: "CIVODEX EYE/EAR DROPS", desc: "Ciprofloxacin (0.3%)/Dexamethasone (0.1%)", category: "Eye/Ear Drops", priceStaff: 1500, priceWholesale: 2000, stock: 45, image: "Images/Update/Cividex.jpg" },
+            { id: 9, name: "SPIROCARD 25", desc: "Spironolactone 25mg tablets x 100’s", category: "Tablets", priceStaff: 8500, priceWholesale: 9300, stock: 100, image: "Images/Update/Spirocard.jpg" },
+            { id: 10, name: "Clozotic ear drop", desc: "Clotrimazole, lignocaine, chloramphenicol", category: "Eye/Ear Drops", priceStaff: 2200, priceWholesale: 2500, stock: 35, image: "Images/Update/Clozotic.jpg" },
+            { id: 11, name: "SODICROM EYE DROP", desc: "Sodicrom cromoglycate 2 % x 10ml", category: "Eye/Ear Drops", priceStaff: 1700, priceWholesale: 2200, stock: 20, image: "" },
+            { id: 12, name: "LINAGEN", desc: "Linagliptin 5mg x 30’s", category: "Tablets", priceStaff: 12300, priceWholesale: 13300, stock: 40, image: "Images/Update/Linagliptin.jpg" },
+            { id: 13, name: "BUPI HEAVY INJECTION", desc: "Bupivacaine HCL (0.5%), Dextrose (8%) 4ml x 5", category: "Injections", priceStaff: 5700, priceWholesale: 6300, stock: 20, image: "Images/Update/Bupiheavy.jpg" },
+            { id: 14, name: "Brimo eye drop", desc: "Brimonidine eye drop", category: "Eye/Ear Drops", priceStaff: 2700, priceWholesale: 3500, stock: 25, image: "Images/Update/Brimo.jpg" },
+            { id: 15, name: "Linajen-M 2.5/500", desc: "Linagliptin 2.5mg/Metformin 500mg x 30’s", category: "Tablets", priceStaff: 7900, priceWholesale: 8900, stock: 30, image: "Images/Update/M500.jpg" },
+            { id: 16, name: "Linajen-M 2.5/1000", desc: "Linagliptin 2.5mg/Metformin 1000mg x 30’s", category: "Tablets", priceStaff: 8300, priceWholesale: 9300, stock: 30, image: "Images/Update/M1000.jpg" },
+            { id: 17, name: "VALVAS 10/160/12.5mg", desc: "Valsartan (160mg) + Amlodipine (10mg) + HCTZ 12.5mg", category: "Tablets", priceStaff: 11800, priceWholesale: 12600, stock: 50, image: "Images/Update/HCT 12.5.jpg" },
+            { id: 18, name: "VALVAS 10/160/25mg", desc: "Valsartan (160mg) + Amlodipine (10mg) + HCTZ 25mg", category: "Tablets", priceStaff: 11850, priceWholesale: 12750, stock: 50, image: "Images/Update/HCT 25.jpg" },
+            { id: 19, name: "Xyvida 50mg", desc: "Vildagliptin 50mg x 60", category: "Tablets", priceStaff: 7400, priceWholesale: 8400, stock: 40, image: "Images/Update/Xyvida.jpg" },
+            { id: 20, name: "PROGERIX", desc: "DYDROESTERONE USP 10MG", category: "Tablets", priceStaff: 7600, priceWholesale: 8600, stock: 30, image: "Images/Update/Prgerix.jpg" },
+            { id: 21, name: "LBAC 500", desc: "Levofloxacin 500mg", category: "Tablets", priceStaff: 1750, priceWholesale: 1750, stock: 30, image: "Images/Update/Lbac.jpg" },
+            { id: 22, name: "P-Caban", desc: "Vonoprazan 20mg", category: "Tablets", priceStaff: 9700, priceWholesale: 10500, stock: 30, image: "Images/Update/Pcaban.jpg" }
         ];
 
         // --- DEFAULT CONFIGURATION ---
@@ -2170,10 +2215,10 @@
             passAdmin: "Admin@Adamz2025",
             passStaff: "Staff@G4mg",
             passWholesale: "Whole@Sale24",
-            logoUrl: "https://firebasestorage.googleapis.com/v0/b/g4mg-adamz-pharmacy.appspot.com/o/1000109594.jpg?alt=media&token=e937d531-2911-477d-8153-2ce16e78fc7f",
+            logoUrl: "Images/Adamz logo.jpg",
             heroBgUrl: "assets/pharma-glass.jpg",
             aboutUsBgUrl: "assets/about-us-v2.jpg",
-            ronimationLogoUrl: "https://via.placeholder.com/200x80?text=Ronimation+Logo",
+            ronimationLogoUrl: "Images/RonimationStudios.png",
             freeVersionUrl: "https://adamz-free-version.web.app" // Placeholder
         };
 
@@ -2891,6 +2936,12 @@
                 document.getElementById('conf-logo-url').value = c.logoUrl || '';
                 document.getElementById('conf-hero-bg').value = c.heroBgUrl || 'assets/pharma-glass.jpg';
                 document.getElementById('conf-about-bg').value = c.aboutUsBgUrl || 'assets/about-us-v2.jpg';
+                const roniConfEl = document.getElementById('conf-ronimation-logo');
+                if (roniConfEl) roniConfEl.value = c.ronimationLogoUrl || 'Images/RonimationStudios.png';
+                const lp = document.getElementById('conf-logo-preview'); if (lp) lp.src = c.logoUrl || NO_IMAGE_SVG;
+                const hp = document.getElementById('conf-hero-preview'); if (hp) hp.src = c.heroBgUrl || 'assets/pharma-glass.jpg';
+                const ap = document.getElementById('conf-about-preview'); if (ap) ap.src = c.aboutUsBgUrl || 'assets/about-us-v2.jpg';
+                const rp = document.getElementById('conf-roni-preview'); if (rp) rp.src = c.ronimationLogoUrl || 'Images/RonimationStudios.png';
                 document.getElementById('conf-admin-phone').value = c.adminPhone || '';
                 const logisticsEl = document.getElementById('conf-logistics-phone');
                 if (logisticsEl) logisticsEl.value = c.logisticsPhone || '';
@@ -2939,6 +2990,7 @@
                     logoUrl: document.getElementById('conf-logo-url').value,
                     heroBgUrl: document.getElementById('conf-hero-bg').value,
                     aboutUsBgUrl: document.getElementById('conf-about-bg').value,
+                    ronimationLogoUrl: document.getElementById('conf-ronimation-logo') ? document.getElementById('conf-ronimation-logo').value : DEFAULT_CONFIG.ronimationLogoUrl,
                     adminPhone: document.getElementById('conf-admin-phone').value,
                     logisticsPhone: logisticsEl ? logisticsEl.value : '',
                     passAdmin: document.getElementById('conf-pass-admin').value,
@@ -4198,10 +4250,10 @@
 
                 let html = '';
                 this.state.products.forEach(p => {
-                    const imgUrl = p.image || 'https://via.placeholder.com/300x300?text=No+Image';
+                    const imgUrl = p.image || NO_IMAGE_SVG;
                     html += `
                         <div class="relative bg-white rounded-lg shadow hover:shadow-lg transition p-3 sm:p-4 flex flex-col group">
-                            <img src="${imgUrl}" class="h-24 sm:h-32 object-contain mb-3 sm:mb-4 rounded" alt="${p.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/300x300?text=No+Image'">
+                            <img src="${imgUrl}" class="h-24 sm:h-32 object-contain mb-3 sm:mb-4 rounded" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;">
                             <h3 class="font-bold text-sm sm:text-lg leading-tight uppercase">${p.name}</h3>
                             <p class="text-gray-500 text-[10px] sm:text-xs mb-2 h-6 sm:h-8 overflow-hidden">${p.genericName || ''}</p>
                             
@@ -4826,7 +4878,7 @@
                                     <input type="date" value="${p.expiryDate || ''}" class="w-32 border rounded px-2 py-1 text-xs" onchange="app.updateProductExpiry('${p.docId}', this.value)">
                                 </div>
                             </td>
-                            <td class="px-6 py-4"><input type="text" value="${p.image}" class="w-full border rounded px-2 py-1 text-xs" onchange="app.updateProductImage('${p.docId}', this.value)" placeholder="Image URL"></td>
+                            <td class="px-6 py-4"><div class="flex items-center gap-1.5"><img src="${p.image || NO_IMAGE_SVG}" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-8 h-8 object-contain rounded border bg-white shrink-0" alt=""><input type="text" value="${p.image}" class="w-full min-w-[110px] border rounded px-2 py-1 text-xs" onchange="app.updateProductImage('${p.docId}', this.value)" placeholder="Image URL"><label class="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs font-semibold shrink-0 whitespace-nowrap" title="Upload from computer"><i class="fas fa-upload"></i><input type="file" accept="image/*" class="hidden" onchange="app.handleInventoryImageUpload('${p.docId}', this)"></label></div></td>
                             <td class="px-6 py-4"><input type="number" value="${p.stock}" min="0" class="w-20 border rounded px-2 py-1" onchange="app.updateStockLevel('${p.docId}', this.value)"></td>
                             <td class="px-6 py-4">${statusHtml}</td>
                             <td class="px-6 py-4 text-xs font-semibold text-blue-600">${distStr}</td>
@@ -5309,6 +5361,8 @@
                 document.getElementById('new-prod-price-whole').value = '';
                 document.getElementById('new-prod-stock').value = '';
                 document.getElementById('new-prod-img').value = '';
+                const prevElAdd = document.getElementById('new-prod-img-preview');
+                if (prevElAdd) prevElAdd.src = NO_IMAGE_SVG;
                 document.getElementById('add-product-modal').classList.remove('hidden');
             },
 
@@ -5336,6 +5390,8 @@
                 document.getElementById('new-prod-price-whole').value = product.priceWholesale || '';
                 document.getElementById('new-prod-stock').value = product.stock || '';
                 document.getElementById('new-prod-img').value = product.image || '';
+                const prevElEdit = document.getElementById('new-prod-img-preview');
+                if (prevElEdit) prevElEdit.src = product.image || NO_IMAGE_SVG;
                 
                 document.getElementById('add-product-modal').classList.remove('hidden');
             },
@@ -5350,7 +5406,7 @@
                 const pStaff = parseFloat(document.getElementById('new-prod-price-staff').value);
                 const pWhole = parseFloat(document.getElementById('new-prod-price-whole').value);
                 const stock = parseInt(document.getElementById('new-prod-stock').value);
-                const img = document.getElementById('new-prod-img').value || 'https://via.placeholder.com/150';
+                const img = document.getElementById('new-prod-img').value.trim();
 
                 // Custom category takes precedence
                 const cat = catCustom ? catCustom : catDropdown;
@@ -7680,7 +7736,7 @@
                 }).join('');
             },
 
-            compressImageFile: function (file) {
+            compressImageFile: function (file, maxW = 1280, quality = 0.78, preferPng = false) {
                 return new Promise((resolve, reject) => {
                     const reader = new FileReader();
                     reader.onerror = reject;
@@ -7688,7 +7744,6 @@
                         const img = new Image();
                         img.onerror = reject;
                         img.onload = () => {
-                            const maxW = 1280;
                             let w = img.width, h = img.height;
                             if (w > maxW) {
                                 h = Math.round(h * (maxW / w));
@@ -7699,12 +7754,68 @@
                             canvas.height = h;
                             const ctx = canvas.getContext('2d');
                             ctx.drawImage(img, 0, 0, w, h);
-                            resolve(canvas.toDataURL('image/jpeg', 0.78));
+                            if (preferPng && (file.type === 'image/png' || file.type === 'image/webp')) {
+                                const pngData = canvas.toDataURL('image/png');
+                                if (pngData.length <= 260000) return resolve(pngData);
+                            }
+                            resolve(canvas.toDataURL('image/jpeg', quality));
                         };
                         img.src = e.target.result;
                     };
                     reader.readAsDataURL(file);
                 });
+            },
+
+            handleConfigImageUpload: async function (fileInput, inputId, configKey, previewId) {
+                const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+                if (!file) return;
+                try {
+                    const maxDim = (configKey === 'heroBgUrl' || configKey === 'aboutUsBgUrl') ? 1024 : 500;
+                    const dataUrl = await this.compressImageFile(file, maxDim, 0.82, configKey === 'logoUrl' || configKey === 'ronimationLogoUrl');
+                    const inputEl = document.getElementById(inputId);
+                    if (inputEl) inputEl.value = dataUrl;
+                    const prevEl = document.getElementById(previewId);
+                    if (prevEl) prevEl.src = dataUrl;
+                    await db.collection('settings').doc('config').set({ [configKey]: dataUrl }, { merge: true });
+                    alert('Image uploaded and saved permanently to cloud!');
+                } catch (err) {
+                    console.error('Config Image Upload Error:', err);
+                    alert('Failed to process image: ' + (err.message || err));
+                } finally {
+                    fileInput.value = '';
+                }
+            },
+
+            handleProductModalImageUpload: async function (fileInput) {
+                const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+                if (!file) return;
+                try {
+                    const dataUrl = await this.compressImageFile(file, 600, 0.82, false);
+                    const inputEl = document.getElementById('new-prod-img');
+                    if (inputEl) inputEl.value = dataUrl;
+                    const prevEl = document.getElementById('new-prod-img-preview');
+                    if (prevEl) prevEl.src = dataUrl;
+                } catch (err) {
+                    console.error('Product Image Upload Error:', err);
+                    alert('Failed to process image: ' + (err.message || err));
+                } finally {
+                    fileInput.value = '';
+                }
+            },
+
+            handleInventoryImageUpload: async function (docId, fileInput) {
+                const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+                if (!file) return;
+                try {
+                    const dataUrl = await this.compressImageFile(file, 600, 0.82, false);
+                    await db.collection('products').doc(docId).update({ image: dataUrl });
+                    alert('Product image uploaded and saved permanently!');
+                } catch (err) {
+                    console.error('Inventory Image Upload Error:', err);
+                    alert('Failed to upload image: ' + (err.message || err));
+                } finally {
+                    fileInput.value = '';
+                }
             },
 
             uploadSignedInvoiceFile: async function () {
