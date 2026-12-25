@@ -2183,6 +2183,19 @@
     <script>
         const NO_IMAGE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#f1f5f9"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-family="Arial, sans-serif" font-size="18" font-weight="bold">No Image</text></svg>');
 
+        function resolveProductImage(prod) {
+            const raw = (prod && prod.image) ? String(prod.image).trim() : '';
+            if (raw && !raw.includes('firebasestorage.googleapis.com') && !raw.includes('via.placeholder.com')) {
+                return raw;
+            }
+            const name = (prod && prod.name ? prod.name : '').trim().toLowerCase();
+            if (typeof SEED_PRODUCTS !== 'undefined') {
+                const match = SEED_PRODUCTS.find(s => (s.name || '').trim().toLowerCase() === name && s.image);
+                if (match && match.image) return match.image;
+            }
+            return NO_IMAGE_SVG;
+        }
+
         const SEED_PRODUCTS = [
             { id: 1, name: "LABET -50 INJECTION", desc: "Labetalol Hydrochloride 5mg/ml x 10ml", category: "Injections", priceStaff: 2200, priceWholesale: 2800, stock: 50, image: "Images/Update/Labet injection.jpg" },
             { id: 2, name: "LABET 200 TABLET", desc: "Labetalol Hydrochloride x 30’s", category: "Tablets", priceStaff: 9700, priceWholesale: 10500, stock: 100, image: "Images/Update/Labet Tabs.jpg" },
@@ -2487,10 +2500,14 @@
             updateLogo: function () {
                 const c = this.state.config || DEFAULT_CONFIG;
                 // Main Company Logos
-                const url = c.logoUrl || DEFAULT_CONFIG.logoUrl;
-                document.getElementById('nav-logo').src = url;
-                document.getElementById('login-logo').src = url;
-                document.getElementById('inv-logo').src = url;
+                const rawLogo = c.logoUrl || DEFAULT_CONFIG.logoUrl;
+                const url = rawLogo.includes('firebasestorage.googleapis.com') ? DEFAULT_CONFIG.logoUrl : rawLogo;
+                const navL = document.getElementById('nav-logo');
+                const loginL = document.getElementById('login-logo');
+                const invL = document.getElementById('inv-logo');
+                if (navL) { navL.src = url; navL.onerror = function() { this.onerror = null; this.src = DEFAULT_CONFIG.logoUrl; }; }
+                if (loginL) { loginL.src = url; loginL.onerror = function() { this.onerror = null; this.src = DEFAULT_CONFIG.logoUrl; }; }
+                if (invL) { invL.src = url; invL.onerror = function() { this.onerror = null; this.src = DEFAULT_CONFIG.logoUrl; }; }
 
                 // Hero Background Image
                 const heroBg = c.heroBgUrl || DEFAULT_CONFIG.heroBgUrl;
@@ -2507,9 +2524,10 @@
                 }
 
                 // Ronimation Logo
-                const roniUrl = c.ronimationLogoUrl || DEFAULT_CONFIG.ronimationLogoUrl;
+                const rawRoni = c.ronimationLogoUrl || DEFAULT_CONFIG.ronimationLogoUrl;
+                const roniUrl = rawRoni.includes('via.placeholder.com') ? DEFAULT_CONFIG.ronimationLogoUrl : rawRoni;
                 const roniEl = document.getElementById('ronimation-logo');
-                if (roniEl) roniEl.src = roniUrl;
+                if (roniEl) { roniEl.src = roniUrl; roniEl.onerror = function() { this.onerror = null; this.src = DEFAULT_CONFIG.ronimationLogoUrl; }; }
             },
 
             editRonimationLogo: function () {
@@ -4250,7 +4268,7 @@
 
                 let html = '';
                 this.state.products.forEach(p => {
-                    const imgUrl = p.image || NO_IMAGE_SVG;
+                    const imgUrl = resolveProductImage(p);
                     html += `
                         <div class="relative bg-white rounded-lg shadow hover:shadow-lg transition p-3 sm:p-4 flex flex-col group">
                             <img src="${imgUrl}" class="h-24 sm:h-32 object-contain mb-3 sm:mb-4 rounded" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;">
@@ -4878,7 +4896,7 @@
                                     <input type="date" value="${p.expiryDate || ''}" class="w-32 border rounded px-2 py-1 text-xs" onchange="app.updateProductExpiry('${p.docId}', this.value)">
                                 </div>
                             </td>
-                            <td class="px-6 py-4"><div class="flex items-center gap-1.5"><img src="${p.image || NO_IMAGE_SVG}" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-8 h-8 object-contain rounded border bg-white shrink-0" alt=""><input type="text" value="${p.image}" class="w-full min-w-[110px] border rounded px-2 py-1 text-xs" onchange="app.updateProductImage('${p.docId}', this.value)" placeholder="Image URL"><label class="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs font-semibold shrink-0 whitespace-nowrap" title="Upload from computer"><i class="fas fa-upload"></i><input type="file" accept="image/*" class="hidden" onchange="app.handleInventoryImageUpload('${p.docId}', this)"></label></div></td>
+                            <td class="px-6 py-4"><div class="flex items-center gap-1.5"><img src="${resolveProductImage(p)}" onerror="this.onerror=null;this.src=NO_IMAGE_SVG;" class="w-8 h-8 object-contain rounded border bg-white shrink-0" alt=""><input type="text" value="${p.image}" class="w-full min-w-[110px] border rounded px-2 py-1 text-xs" onchange="app.updateProductImage('${p.docId}', this.value)" placeholder="Image URL"><label class="cursor-pointer bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs font-semibold shrink-0 whitespace-nowrap" title="Upload from computer"><i class="fas fa-upload"></i><input type="file" accept="image/*" class="hidden" onchange="app.handleInventoryImageUpload('${p.docId}', this)"></label></div></td>
                             <td class="px-6 py-4"><input type="number" value="${p.stock}" min="0" class="w-20 border rounded px-2 py-1" onchange="app.updateStockLevel('${p.docId}', this.value)"></td>
                             <td class="px-6 py-4">${statusHtml}</td>
                             <td class="px-6 py-4 text-xs font-semibold text-blue-600">${distStr}</td>
@@ -5391,7 +5409,7 @@
                 document.getElementById('new-prod-stock').value = product.stock || '';
                 document.getElementById('new-prod-img').value = product.image || '';
                 const prevElEdit = document.getElementById('new-prod-img-preview');
-                if (prevElEdit) prevElEdit.src = product.image || NO_IMAGE_SVG;
+                if (prevElEdit) prevElEdit.src = resolveProductImage(product);
                 
                 document.getElementById('add-product-modal').classList.remove('hidden');
             },
